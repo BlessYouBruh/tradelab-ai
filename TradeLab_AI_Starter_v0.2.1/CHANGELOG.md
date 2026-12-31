@@ -1,4 +1,9 @@
 # Changelog
+## 0.5.0 — Mission #003
+- Added native minute intervals, derived complete bars, observed second charts and Philippine time display. Verified five years of Bitstamp BTC/USD four-hour and daily data.
+- Added declarative custom rules, IANA sessions, risk controls, long/short worker simulations, historical annotations, reports and local version and exposure records. Retained original engines and prop sandbox.
+- Expanded synthetic and real browser checks, updated the cache-first shell and launcher identity. See the mission report for acceptance items and limitations.
+
 ## 0.4.0 — Mission #002
 - Added date-bounded Bitstamp history, weekly Kraken data, incremental IndexedDB, migration, page resume, integrity checks and local deletion.
 - Added interactive TradingView charts, Kraken partial trade aggregation, automatic closed-bar sync, opt-in reconnect and handshake clock diagnostics.

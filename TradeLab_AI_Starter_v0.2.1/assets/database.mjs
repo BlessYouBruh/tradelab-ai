@@ -149,7 +149,7 @@ export async function sync(config,start,end,signal,progress){
 export function bounds(config,from,to){
   const step=config.minutes*60000
   const latest=Math.floor(Date.now()/step)*step-step
-  const first=from?Math.ceil(Date.parse(from)/step)*step:config.venue==='Bitstamp'?latest-1825*day:undefined
+  const first=from?Math.ceil(Date.parse(from)/step)*step:config.venue==='Bitstamp'?latest-Math.min(1825*day,49999*step):undefined
   const last=to?Math.min(latest,Math.floor((Date.parse(to)+day-1)/step)*step):latest
   if(first!==undefined&&(first>last||first<=0||(last-first)/step>=500000))throw Error('Choose a valid closed range up to 500,000 candles.')
   return [first,last]

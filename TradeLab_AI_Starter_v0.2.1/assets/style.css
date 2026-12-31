@@ -17,3 +17,17 @@ details{margin:18px 0}summary{cursor:pointer;color:var(--accent)}#status,#quote{
 #marketPanel{margin-bottom:16px}
 #status{position:relative}
 @media(max-width:600px){.figure{padding:6px}.tools>*{padding:6px}.fields>*{min-width:0}}
+#trees details,#studio details,#customReport details{border-top:1px solid var(--line);padding-top:12px}
+#studio summary,#customReport summary{font-weight:600}
+.ruleGroup{border-left:2px solid #476996;padding:10px;margin:8px 0;background:#142133}
+.ruleGroup button,.ruleGroup select,.ruleGroup input{width:auto;max-width:100%;margin:3px;min-width:0;padding:8px;font-size:13px}
+.ruleGroup input{width:90px}
+.ruleRow{display:flex;align-items:center;flex-wrap:wrap;margin:8px 0}
+#week label{display:inline-flex;gap:5px;padding:5px}
+#week input,#costs input[type=checkbox]{width:auto}
+#studio,#customReport,#limits,#hours,#exits,#costs,#identity{overflow-wrap:anywhere;min-width:0}
+#customReport pre{font:14px/1.55 system-ui;white-space:pre-wrap;max-height:340px;overflow:auto}
+#statistics{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+#paths{height:auto}
+#customStatus,#summaryRun{color:#a6cfff}
+@media(max-width:600px){.ruleGroup{padding:4px}.ruleRow>*{flex:1 1 80px}#studio .fields,#limits{grid-template-columns:1fr}}

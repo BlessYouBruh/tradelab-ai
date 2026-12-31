@@ -1,7 +1,7 @@
 // Public Kraken spot adapters. UTC milliseconds inside the application.
 const pairs = {'BTC/USD':'XXBTZUSD','ETH/USD':'XETHZUSD'}
 export function key(symbol, minutes) {
-  if (!Object.hasOwn(pairs,symbol) || ![60,240,1440,10080].includes(minutes)) throw Error('Choose a supported market and interval.')
+  if (!Object.hasOwn(pairs,symbol) || ![1,3,5,15,30,60,120,240,1440,10080].includes(minutes)) throw Error('Choose a supported market and interval.')
   return 'tradelab.ohlc.v1.'+symbol+'.'+minutes
 }
 const numeric = x => (typeof x==='number'||typeof x==='string' && x.trim()) ? Number(x) : NaN
@@ -138,9 +138,9 @@ export function sampleClock(sent,received,input,output){
   if(![a,b,roundTrip].every(Number.isFinite)||b<a||roundTrip<0||roundTrip>10000||b-a>roundTrip+2)return
   return {roundTrip,offset:Math.round(((a-sent)+(b-received))/2)}
 }
-export function aggregate(bar,trade,step){
+export function aggregate(bar,trade,step,start){
   const {price,quantity}=trade
-  const t=Math.floor(trade.t/step)*step
+  const t=start??Math.floor(trade.t/step)*step
   if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(price)||price<=0||!Number.isFinite(t)||bar&&t<bar.t)return bar
   if(!bar||bar.t!==t)return {t,o:price,h:price,l:price,c:price,v:quantity}
   return {...bar,h:Math.max(bar.h,price),l:Math.min(bar.l,price),c:price,v:bar.v+quantity}

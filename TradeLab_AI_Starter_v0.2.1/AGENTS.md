@@ -16,3 +16,9 @@
 - Read docs/CODEX_MISSION_002.md. Keep IndexedDB rows and progress scoped to venue, symbol, interval and UTC open. Never fill absent candles or merge venues. Only completed exchange bars may enter automatic research.
 - Keep chart attribution and Apache license. Never report handshake RTT as one-way latency. Connect & remember is opt-in, Disconnect revokes startup. Preview must exclude the final partition before indicator computation.
 - Run node --test tests/*.test.mjs and tests/browser.cjs as documented. Keep market probes optional and local. Update server identity, launcher detection, worker cache, UI and docs together at release.
+
+## Mission #003 maintenance
+- Read docs/CODEX_MISSION_003.md. Preserve the original baselines and generic sandbox. Custom strategy JSON is declarative. Keep validation on import and inside the simulation worker. No dynamic code evaluation.
+- Derive confirmations only from complete UTC buckets of one dataset. Preserve venue, source interval, receipt provenance, included-row digest, profile and exposure history. Seconds are transient trade observations only.
+- Keep execution and risk changes covered by hand-calculated tests. Never treat OHLC event order, account compliance or derivatives specifications as known without evidence.
+- Run node --test tests/*.test.mjs and the Edge suite. Keep automated observations separate from user acceptance. Cache-first shell updates require a new cache name and a full tab restart.
