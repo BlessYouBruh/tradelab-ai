@@ -118,16 +118,16 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
     el('searchBusy').hidden=!flag
     if(!flag)hint()
   }
-  async function run(improve){
+  async function run(improve,frozen){
     if(active)return
     const controller=active=new AbortController(),signal=controller.signal
     let entry
     const progress=(message,v=0)=>{if(!signal.aborted){status(message);el('findProgress').value=v}}
     root.replaceChildren();busy(true)
     try{
-      const g=source(),synthetic=g.symbol==='Synthetic',direction=val('direction')
-      const base=improve?(simple()?strategy(config()):api.draft()):strategy({...templates.Trend,...g,name:'Discovery',capital:10000,stop:2,reward:2,size:num('findRisk')})
-      if((improve&&simple()&&config().venue!==g.venue)||base.symbol!==g.symbol||base.minutes!==g.minutes)throw Error('Match the draft market and candle length before comparing.')
+      const g=frozen?.meta||source(),synthetic=g.symbol==='Synthetic',direction=val('direction')
+      const base=frozen?.p||(improve?(simple()?strategy(config()):api.draft()):strategy({...templates.Trend,...g,name:'Discovery',capital:10000,stop:2,reward:2,size:num('findRisk')}))
+      if((!frozen&&improve&&simple()&&config().venue!==g.venue)||base.symbol!==g.symbol||base.minutes!==g.minutes)throw Error('Match the draft market and candle length before comparing.')
       if(!improve&&!(base.size>0&&base.size<=100))throw Error('Choose a positive risk percentage up to 100.')
       if(!improve&&direction!=='Long'&&synthetic)base.market='Margin'
       const options={improve,synthetic,direction:improve?(base.rules['Short entry']?(base.rules['Long entry']?'Both':'Short'):'Long'):direction,objective:val('objective'),maxDD:num('findLoss'),
@@ -135,21 +135,23 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
       const plans=candidates(base,options)
       const step=g.minutes*60000
       const [a,b]=synthetic?[Date.UTC(2021,0,1),Date.UTC(2025,11,31)]:range(g)
-      const first=val('findFrom')?Date.parse(val('findFrom')):a
-      const last=val('findTo')?Math.min(b,Date.parse(val('findTo'))+86400000-step):b
+      const first=frozen?g.from:val('findFrom')?Date.parse(val('findFrom')):a
+      const last=frozen?g.to:val('findTo')?Math.min(b,Date.parse(val('findTo'))+86400000-step):b
       const count=1+(last-first)/step
       if(!Number.isInteger(count)||count<300||count>11000||synthetic&&first<a)throw Error('Choose 300–11,000 closed candles inside the available dates.')
       settings(Math.floor(count*.8),options)
       progress('Checking saved prices…')
-      const {meta,rows,holdout}=await prepare({...g,periodRange:[first,last]},signal,progress)
+      const {meta,rows,holdout}=frozen?await frozen.load(signal):await prepare({...g,periodRange:[first,last]},signal,progress)
       const searches=await log('searches','getAll'),attempts=await log('attempts','getAll')
       const prior=searches.filter(x=>x.meta.hash===meta.hash)
       const guided=attempts.filter(x=>x.meta.hash===meta.hash)
       const advanced=await priorGridSize(meta.hash)
-      const trials=advanced+9*(plans.length+prior.reduce((n,x)=>n+x.plans.length,0))+guided.reduce((n,x)=>n+x.candidates.flat().length,0)
+      const healthTrials=(await log('health','getAllKeys')).filter(key=>key.includes(meta.hash)).length*9
+      const trials=advanced+healthTrials+9*(plans.length+prior.reduce((n,x)=>n+x.plans.length,0))+guided.reduce((n,x)=>n+x.candidates.flat().length,0)
       const exposed=(await api.store('exposure','getAll')).some(x=>(synthetic||x.venue===meta.venue)&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-      options.repeated=!!(exposed||advanced||[...searches,...attempts].some(({meta:m})=>m.symbol===meta.symbol&&m.venue===meta.venue&&m.from<=meta.to&&m.to>=meta.from))
-      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'0.8.0'}
+      options.repeated=!!(frozen||exposed||advanced||[...searches,...attempts].some(({meta:m})=>m.symbol===meta.symbol&&m.venue===meta.venue&&m.from<=meta.to&&m.to>=meta.from))
+      if(frozen){options.healthVersion=frozen.version;options.profile=frozen.profile}
+      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'0.9.0'}
       await log('searches','add',entry)
       signal.throwIfAborted()
       let result
@@ -187,4 +189,9 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
     }catch(e){status(e.message)}
   }
   menu('findHistory','searches').catch(e=>status(e.message))
+  return frozen=>{
+    if(active)throw Error('Finish or cancel the active search first.')
+    open()
+    return run(true,frozen)
+  }
 }

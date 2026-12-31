@@ -1,5 +1,10 @@
 # TradeLab AI engineering instructions
 
+## Mission #007 maintenance
+- Read docs/CODEX_MISSION_007.md. Health records describe frozen historical reviews. Preserve their version, data digest, configuration, observation dates and warning reasons. Keep future paper observations separate.
+- Classify regimes from closed bars using past thresholds. Never use a trade's exit regime to label its entry. Suppress stale or incomplete observations. Spot-only feeds cannot establish CME conditions.
+- Test stable, transient and persistent losses, repeated looks, suspension, recovery, gaps, local history and export. Screen changes through the registered comparison engine and reserve unseen data. WAIT remains mandatory.
+
 ## Mission #006 maintenance
 - Read docs/CODEX_MISSION_006.md. Preserve registered declarative candidates, original drafts and prior search records on database upgrades. Limit worker input to included rows. Choose parameter settings on prior training windows only.
 - Verify search cancellation, costs, challenge breaches, no future leakage, cache identity and repeated searches. Reuse requires identical data, rules, assumptions, exposure context and engine version. Keep descriptive pattern groups separate from evidence of an edge.

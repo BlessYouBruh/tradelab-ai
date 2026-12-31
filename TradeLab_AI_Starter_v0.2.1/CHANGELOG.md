@@ -1,4 +1,9 @@
 # Changelog
+## 0.9.0 — Mission #007
+- Added frozen historical health reviews, rolling evidence, block-based warnings and conservative status transitions.
+- Added overlapping market conditions to confirmed Kraken candles, historical signal groups, optional challenge warnings and version-preserving comparisons.
+- Added local review history, export and deletion, Advanced settings and plots. See [Mission #007](docs/CODEX_MISSION_007.md).
+
 ## 0.8.0 — Mission #006
 - Added bounded discovery across twelve rule families, development pattern summaries, immutable draft comparisons and optional generic challenge checks.
 - Added worker budgets, cancellation, local attempt history, exact-match result reuse and evidence-based screening. Added average volume to declarative rules.

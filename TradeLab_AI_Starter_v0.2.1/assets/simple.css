@@ -43,6 +43,15 @@ body:not(.simple) .guided,.simple #status,.simple .panel[data-page]:not(.guided)
 #guideResults .metric strong{font-size:17px}
 #guideResults .metric span{font-size:13px}
 #guideResults .metric{padding:16px}
+.healthHome,#healthPanel{margin-top:16px;min-width:0;overflow-wrap:anywhere}
+.healthHome p,#healthPanel p{line-height:1.55;color:#b9cadc}
+#marketBrief,#liveRegime{font-size:13px;color:#a3cfff}
+#healthHistory,#healthPanel progress,#healthPanel canvas{width:100%;max-width:100%;min-width:0}
+#healthPanel canvas{height:auto}
+#healthPanel .tablewrap,.healthEvents{max-width:100%;overflow:auto;max-height:340px}
+#healthPanel .tablewrap{margin-bottom:14px}
+#healthPanel summary{cursor:pointer}
+#healthPanel .actions{display:flex;flex-wrap:wrap;gap:8px}
 .simple .searchAdvanced{display:none}
 #findPanel{min-width:0;scroll-margin-top:12px}
 #findPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:12px}

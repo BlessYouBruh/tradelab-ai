@@ -2,8 +2,15 @@ import {experiment,standard} from './quant.mjs'
 import {run} from './simulator.mjs'
 import {challenges} from './challenge.mjs'
 import {search} from './discovery.mjs'
-self.onmessage=({data:{rows,total,plans,profile,options}})=>{
+import {review} from './health.mjs'
+self.onmessage=({data:{rows,total,plans,profile,options,health}})=>{
   try{
+    if(health){
+      const start=performance.now()
+      const result=review({rows,total,p:plans[0],config:health,profile},(progress,text)=>postMessage({progress,text}))
+      postMessage({...result,ms:performance.now()-start})
+      return
+    }
     if(options){
       const start=performance.now()
       let last=-1

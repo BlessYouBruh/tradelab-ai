@@ -1,3 +1,4 @@
+import {liveRegime} from './regimes.mjs'
 import {recent} from './preload.mjs'
 import {scope,merge,reconstruct,events} from './tape.mjs'
 import {frames,label,native,duration,bucket,end,roll,missing as gaps} from './frames.mjs'
@@ -145,7 +146,17 @@ const hours=()=>+el('retain').value
 const cutoff=()=>Date.now()-hours()*3600000
 const warn=e=>el('tapeInfo').textContent='Trade cache unavailable · '+e.message
 let saveRange=()=>{}
+const classifyLive=liveRegime()
+const condition=document.createElement('p')
+condition.id='liveRegime'
+el('coverage').after(condition)
+function publishRegime(text){
+  condition.textContent=text
+  window.dispatchEvent(new CustomEvent('marketcondition',{detail:text}))
+}
+publishRegime('Market condition unknown · WAIT')
 function disconnect(forget=true){
+  publishRegime('Market condition unknown · disconnected · WAIT')
   saveRange()
   saveRange=()=>{}
   session?.abort()
@@ -261,6 +272,7 @@ function connect(){
     finally{if(current===revision)loading=false}
   }
   switchView=()=>{
+    publishRegime('Checking confirmed candles · WAIT')
     saveRange()
     revision++
     request?.abort()
@@ -305,6 +317,12 @@ function connect(){
   signal.addEventListener('abort',()=>clearTimeout(paintTimer),{once:true})
   stop=monitor(symbol,({state,status,last,gap,timing})=>{
     offset=timing?.offset||0
+    const regime=classifyLive(confirmed,minutes,Date.now()+offset,status,origin==='Confirmed history')
+    const detail=minutes<0?'Unknown · Seconds are partial trade observations. Choose a minute or longer.':
+      regime.trend==='Unknown'?'Unknown · waiting for fresh, consecutive closed bars.':
+      regime.labels.join(' · ')+' · closed through '+iso(end(confirmed.at(-1).t,minutes)).slice(0,16)+' UTC'
+    const description='Kraken '+symbol+' '+label(minutes)+' · '+detail+' · Forming prices excluded · WAIT'
+    if(condition.textContent!==description)publishRegime(description)
     flush()
     if(Date.now()-lastTrim>60000){trim();dirty=true}
     if(dirty||tape.length&&end(bucket(tape.at(-1).t,minutes),minutes)<=Date.now()+offset&&el('liveChart').querySelector('output').textContent.includes('forming'))drawTape()
