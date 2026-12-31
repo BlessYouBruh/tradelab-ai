@@ -1,0 +1,176 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {create,example,start,stop,interrupt,requestExit,decide,tick,demoStep,csv,validated,shouldAlert,forward,switchInterval} from '../assets/paper.mjs'
+import {profile,account} from '../assets/challenge.mjs'
+import {defaults} from '../assets/health.mjs'
+const now=Date.UTC(2026,0,2,12),symbol='BTC/USD',venue='Kraken'
+const rows=Array.from({length:100},(_,i)=>({t:now-(100-i)*60000,o:99+i/100,h:101,l:98,c:99.01+i/100,v:1}))
+const feed={rows,now,symbol,venue,minutes:1,confirmed:true,status:'Live'}
+function make(p={},changes={},auto=true){
+  const strategy={...example(symbol),fee:0,slip:0,sizing:'Fixed units',size:5,lot:1,...p}
+  const a=create({p:strategy,id:'a',name:'Test',balance:1000,version:'frozen',created:now-60000,exposure:100,risk:50,...changes})
+  start(a,now-20000,auto)
+  return a
+}
+const trade=(a,id,price,t=now+id*1000)=>tick(a,{id,t,price,symbol,venue},t)
+test('only fresh matching closed bars generate the first prospective signal once',()=>{
+  const a=make()
+  for(const patch of [{now:now-1},{symbol:'ETH/USD'},{minutes:5},{venue:'Elsewhere'},{confirmed:false},{status:'Stale'},{status:'Disconnected'},{rows:rows.slice(1,50).concat(rows.slice(51))}]){
+    decide(a,{...feed,...patch});assert.equal(a.status,'WAIT');assert(!a.order)
+  }
+  decide(a,feed);decide(a,feed)
+  assert.equal(a.status,'BUY')
+  assert.equal(a.events.filter(e=>e.kind==='Signal').length,1)
+  assert.equal(validated(a),false)
+  tick(a,{id:1,t:now+1,price:101,snapshot:true,symbol,venue},now+2)
+  trade(a,1,99,now)
+  assert(!a.position)
+  trade(a,2,100)
+  assert.equal(a.position.qty,5)
+  assert.equal(a.position.stop,98)
+  trade(a,2,90)
+  assert.equal(a.trades.length,0)
+  trade(a,3,97)
+  assert.equal(a.trades[0].pnl,-15)
+  assert.equal(a.balance,985)
+  assert.equal(a.equity,a.balance)
+  decide(a,feed)
+  assert(!a.order)
+})
+test('nonautomatic observation never fills, stale and changed charts cancel entries',()=>{
+  const a=make({}, {},false)
+  decide(a,feed);trade(a,1,100);assert(!a.position)
+  const b=make()
+  decide(b,feed);switchInterval(b,-1,now+1);trade(b,1,100)
+  assert(!b.position)
+  const c=make()
+  decide(c,feed)
+  tick(c,{id:1,t:now+1,price:100,symbol,venue},now+6000)
+  assert.equal(c.mode,'Paused');assert(!c.order)
+})
+test('price friction, commissions, stop budget and realized equity reconcile',()=>{
+  const a=make({spread:.2,slip:.1,fee:.1},{risk:6})
+  decide(a,feed);trade(a,1,100)
+  assert.equal(a.position.qty,2)
+  assert.equal(a.position.price,100.2)
+  assert(Math.abs(a.equity-999.3996)<1e-8)
+  requestExit(a,now+1100);trade(a,2,102)
+  const net=2*(101.796-100.2)-.002*(101.796+100.2)
+  assert(Math.abs(a.balance-1000-net)<1e-8)
+  assert(Math.abs(a.trades[0].cost-(4-net))<1e-8)
+  assert.equal(a.trades[0].exitCreated,now+1100)
+  const b=make({},{exposure:15})
+  decide(b,feed);trade(b,1,100);assert.equal(b.position.qty,1)
+  const c=make({},{risk:1})
+  decide(c,feed);trade(c,1,100);assert(!c.position)
+})
+test('protective exits, trailing and break-even use observed trades',()=>{
+  const a=make({trail:1,even:1})
+  decide(a,feed);trade(a,1,100);trade(a,2,102)
+  assert.equal(a.position.stop,100.98)
+  trade(a,3,100.5);assert.equal(a.trades[0].exitReason,'Stop loss')
+  const b=make();decide(b,feed);trade(b,1,100);trade(b,2,105)
+  assert.equal(b.trades[0].exitReason,'Take profit')
+  assert.equal(b.balance,1025)
+})
+test('a confirmed exit waits for a later update even after suspension',()=>{
+  const a=make({stop:20},{profile:{...profile,daily:.2}})
+  decide(a,feed);trade(a,1,100);trade(a,2,98)
+  assert.equal(a.guardian.state,'Failed')
+  assert.equal(a.status,'SUSPENDED')
+  const next={...rows.at(-1),t:now,c:98}
+  decide(a,{...feed,rows:[...rows,next],now:now+60000})
+  assert.equal(a.order.dir,0)
+  trade(a,3,98,now+25000);trade(a,4,98,now+50000)
+  assert(a.position)
+  trade(a,5,99,now+61000);assert(!a.position)
+  assert(a.block)
+})
+test('gap cancels pending fills and cannot invent a stop after restart',()=>{
+  const a=make();decide(a,feed);trade(a,1,100)
+  const saved=structuredClone(a)
+  trade(saved,3,90)
+  assert.equal(saved.mode,'Paused');assert(saved.uncertain)
+  assert(!saved.trades.length)
+  assert.throws(()=>start(saved,now+4000,true))
+  start(saved,now+4000,true,true)
+  trade(saved,4,101,now+5000)
+  assert(!saved.trades.length&&saved.block)
+  requestExit(saved,now+5500);trade(saved,5,101,now+6000)
+  assert(saved.trades[0].gap)
+  assert.equal(a.position.price,100)
+  interrupt(a,now+3000,'offline');stop(a,now+4000,true)
+  assert.throws(()=>start(a,now+5000))
+})
+test('guard checkpoint carries the intraday high across reload and enforces quantity',()=>{
+  const guard={},config={...profile,model:'Intraday',daily:20,total:4}
+  const sample=(t,eq)=>({t,next:t+1,opening:eq,eq,low:eq,high:eq,active:true,qty:1,balance:10000})
+  account(config,8,guard)(sample(now,10500))
+  const restored=account(config,8,structuredClone(guard))
+  assert.equal(restored(sample(now+1000,10099)).state,'Failed')
+  const a=make({},{profile:{...profile,max:2}})
+  decide(a,feed);trade(a,1,100);assert.equal(a.position.qty,2)
+})
+test('whole synthetic MES long and short fills include two fees and slippage',()=>{
+  for(const short of [false,true]){
+    const a=make({},{p:example('Synthetic',short),balance:50000,risk:40})
+    for(let i=0;i<4;i++)demoStep(a)
+    assert.equal(a.trades[0].qty,1)
+    assert.equal(a.trades[0].pnl,50.5)
+    assert.equal(a.trades[0].cost,4.5)
+    assert.equal(a.trades[0].side,short?'Short':'Long')
+    assert.equal(csv(a,a.trades).split('\r\n').length,2)
+  }
+  assert.throws(()=>make({market:'Futures'}))
+  assert.throws(()=>make({rules:example('Synthetic',true).rules}))
+})
+test('synthetic recovery after a long pause keeps the uncertain exit prospective',()=>{
+  const a=make({},{p:example('Synthetic'),balance:50000,risk:40})
+  demoStep(a);demoStep(a)
+  interrupt(a,now+63000,'Pause')
+  start(a,now+600000,true,true)
+  demoStep(a);demoStep(a)
+  assert.ok(a.trades[0].gap && a.trades[0].exit>a.started)
+  assert.throws(()=>demoStep(a))
+})
+test('health excludes uncertain trades and freezes the original version',()=>{
+  const p={...example(symbol),capital:1000}
+  const a=make({},{p,reference:{version:'frozen',p,meta:{symbol,venue,minutes:1},result:{level:2,observations:{development:Array(40).fill({pnl:2,cost:1})}},config:defaults}})
+  p.name='changed'
+  assert.notEqual(a.p.name,p.name)
+  a.trades=Array.from({length:41},(_,i)=>({exit:now+i*1000,pnl:-1,cost:1,side:'Long',session:'Tokyo',regime:['Sideways'],gap:i===40}))
+  a.lastTick={t:now+41000}
+  assert.equal(forward(a).level,3)
+  assert.equal(forward(a).current.n,40)
+  assert.throws(()=>make({},{reference:{version:'other'}}))
+})
+test('generic phases reset only while flat and session rules block entry',()=>{
+  const a=make({},{profile:{...profile,capital:1000,target:1,second:1,days:1}})
+  decide(a,feed);trade(a,1,100);trade(a,2,104)
+  assert.equal(a.phase,2)
+  assert.equal(a.balance,1000)
+  assert.equal(a.trades[0].pnl,20)
+  assert.equal(a.guardian,null)
+  const b=make({},{profile:{...profile,open:'13:00',close:'14:00'}})
+  decide(b,feed)
+  assert.equal(b.status,'NO TRADE');assert(!b.order)
+})
+test('paper tick workload, replay protection and bounded ledger growth',()=>{
+  const a=make()
+  decide(a,feed)
+  const started=performance.now()
+  for(let id=1;id<=10000;id++)trade(a,id,100+id%2,now+id)
+  console.log('10,000 synthetic paper updates, milliseconds',performance.now()-started)
+  assert.equal(a.events.filter(x=>x.kind==='Entry').length,1)
+  assert.equal(a.highId,10000)
+  const b=structuredClone(a)
+  trade(b,10000,90,now+10000)
+  assert.equal(b.trades.length,0)
+})
+test('alerts deduplicate event ids and cool down by type',()=>{
+  const memory=new Map(),e={id:'a/1',kind:'Entry'}
+  assert(shouldAlert(memory,e,now))
+  assert(!shouldAlert(memory,e,now+6000))
+  assert(!shouldAlert(memory,{...e,id:'a/2'},now+100))
+  assert(shouldAlert(memory,{...e,id:'a/3'},now+5000))
+})

@@ -1,5 +1,10 @@
 # TradeLab AI engineering instructions
 
+## Mission #008 maintenance
+- Read docs/CODEX_MISSION_008.md. Keep real trading unavailable and production guidance at WAIT. Exploratory decision labels belong only inside clearly marked simulation. No certification exists.
+- Never feed restored history, snapshots, the signal close price or provisional candles into prospective fills. Gate orders by account version, venue, interval, clock, fresh stream and risk. Record gaps without inventing outcomes. Preserve exits on breach.
+- Keep account snapshots and append-only events atomic. Cover duplicate prevention, isolation, observation-only defaults, confirmed timing, stop gaps, suspension, restart, guardian state, forward health and exports. Keep personal ledgers outside version control.
+
 ## Mission #007 maintenance
 - Read docs/CODEX_MISSION_007.md. Health records describe frozen historical reviews. Preserve their version, data digest, configuration, observation dates and warning reasons. Keep future paper observations separate.
 - Classify regimes from closed bars using past thresholds. Never use a trade's exit regime to label its entry. Suppress stale or incomplete observations. Spot-only feeds cannot establish CME conditions.

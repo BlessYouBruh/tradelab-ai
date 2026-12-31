@@ -147,7 +147,7 @@ async function lists(){
   }
 }
 async function version(p){
-  const record={id:id()+' '+p.name,app:'0.9.0',p:validate(p)}
+  const record={id:id()+' '+p.name,app:'0.10.0',p:validate(p)}
   await store('profiles','add',record)
   return record.id
 }
@@ -215,7 +215,7 @@ async function run(reveal){
     const result=event.data
     worker.terminate();worker=null
     if(result.error)throw Error(result.error)
-    const record={id:runId,app:'0.9.0',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
+    const record={id:runId,app:'0.10.0',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
     await store('runs','add',record)
     await lists()
     if(token!==revision)return

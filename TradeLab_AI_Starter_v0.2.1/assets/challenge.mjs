@@ -13,23 +13,29 @@ export function checkProfile(c){
   for(const v of [c.reset,c.open,c.close])if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Check trading hours.')
   local(0,c)
 }
-export function account(c,target=c.target){
+export function allowedEntry(t,c){
+  const {time}=local(t,c)
+  return c.open===c.close||(c.open<c.close?time>=c.open&&time<c.close:time>=c.open||time<c.close)
+}
+export function account(c,target=c.target,state){
   checkProfile(c)
-  const start=c.capital,days=new Set()
-  let day,dayBase=start,previous=start,peak=start,possiblePeak=start,draw=0,best=0,observedPeak=start
+  const start=c.capital,days=new Set(state?.days)
+  let {day,dayBase=start,previous=start,peak=start,possiblePeak=start,draw=0,best=0,observedPeak=start}=state||{}
   const floor=high=>Math.min(c.lock?start:Infinity,high-start*c.total/100)
   return b=>{
-    const {day:key,time}=local(b.t,c)
+    const {day:key}=local(b.t,c)
     if(key!==day){
       best=Math.max(best,previous-dayBase)
       day=key;dayBase=previous
       if(c.model==='End of day')peak=Math.max(peak,previous)
     }
-    const answer=(state,reason)=>({state,reason,draw,days:days.size,time:b.next})
-    const inside=c.open===c.close||(c.open<c.close?time>=c.open&&time<c.close:time>=c.open||time<c.close)
+    const answer=(outcome,reason)=>{
+      if(state)Object.assign(state,{day,dayBase,previous,peak,possiblePeak,draw,best,observedPeak,days:[...days]})
+      return {state:outcome,reason,draw,days:days.size,time:b.next}
+    }
     if(b.opened){
       days.add(day)
-      if(!inside)return answer('Failed','Entry outside permitted hours')
+      if(!allowedEntry(b.t,c))return answer('Failed','Entry outside permitted hours')
     }
     if(c.max&&b.qty>c.max)return answer('Failed','Quantity limit')
     const low=Math.min(b.low,b.opening,b.eq),high=Math.max(b.high,b.opening,b.eq)

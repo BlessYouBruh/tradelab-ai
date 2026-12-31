@@ -1,3 +1,4 @@
+import {paperOverlay} from './paper-overlay.mjs'
 import {liveRegime} from './regimes.mjs'
 import {recent} from './preload.mjs'
 import {scope,merge,reconstruct,events} from './tape.mjs'
@@ -42,6 +43,14 @@ function busy(value){
 }
 
 const historical=plot(el('historical')),live=plot(el('liveChart'))
+const overlay=paperOverlay(live)
+let displayBars=[]
+export const paperFeed={
+  repaint(){
+    const a=this.selected
+    overlay(a?.instrument===el('instrument').value&&!a.demo?a:null,displayBars,+el('frame').value)
+  }
+}
 const ready=migrate().catch(()=>{})
 const fields=['venue','pair','interval','from','to','instrument','frame']
 let authorized=false
@@ -156,6 +165,8 @@ function publishRegime(text){
 }
 publishRegime('Market condition unknown · WAIT')
 function disconnect(forget=true){
+  paperFeed.offline?.('Feed disconnected')
+  displayBars=[];paperFeed.repaint()
   publishRegime('Market condition unknown · disconnected · WAIT')
   saveRange()
   saveRange=()=>{}
@@ -209,6 +220,7 @@ function connect(){
     const rows=confirmed.concat(bars).slice(-historyDepth())
     const view=restore||position()
     live.set(rows)
+    displayBars=rows;paperFeed.repaint()
     if(rows.length){
       if(view?.range&&view.range.to>=rows[0].t/1000&&view.range.from<=rows.at(-1).t/1000){
         if(!el('follow').checked)scale.setVisibleRange(view.range)
@@ -272,6 +284,7 @@ function connect(){
     finally{if(current===revision)loading=false}
   }
   switchView=()=>{
+    paperFeed.switch?.(+el('frame').value)
     publishRegime('Checking confirmed candles · WAIT')
     saveRange()
     revision++
@@ -317,6 +330,8 @@ function connect(){
   signal.addEventListener('abort',()=>clearTimeout(paintTimer),{once:true})
   stop=monitor(symbol,({state,status,last,gap,timing})=>{
     offset=timing?.offset||0
+    if(state.startsWith('Disconnected')||status==='Stale')paperFeed.offline?.(status)
+    else paperFeed.bars?.({rows:confirmed,now:Date.now()+offset,symbol,minutes,status,venue:'Kraken',confirmed:!!timing&&origin==='Confirmed history'})
     const regime=classifyLive(confirmed,minutes,Date.now()+offset,status,origin==='Confirmed history')
     const detail=minutes<0?'Unknown · Seconds are partial trade observations. Choose a minute or longer.':
       regime.trend==='Unknown'?'Unknown · waiting for fresh, consecutive closed bars.':
@@ -334,7 +349,11 @@ function connect(){
       '\nOne-way network latency unknown.'+(gap?' Sequence gap possible. Only closed bars are reconciled.':'')
     const closed=confirmed.at(-1)?.t||0
     if(minutes>0&&state==='Connected'&&Date.now()>nextCheck&&end(end(closed,minutes),minutes)<=Date.now())refresh()
-  },WebSocket,globalThis,queuePaint,()=>{refresh();if(minutes>0)preload()},trade=>pending.push(trade))
+  },WebSocket,globalThis,(x,timing)=>{
+    queuePaint()
+    if(timing)paperFeed.trade?.({...x,symbol,venue:'Kraken'},Date.now()+timing.offset)
+    else paperFeed.offline?.('Exchange clock unavailable')
+  },()=>{refresh();if(minutes>0)preload()},trade=>pending.push(trade))
 }
 el('connect').onclick=connect
 el('disconnect').onclick=()=>disconnect()

@@ -1,4 +1,4 @@
-# TradeLab AI v0.9.0
+# TradeLab AI v0.10.0
 
 Static research PWA. No login, paid API, trained model, order routing or investment recommendations. The folder name retains the original release number.
 
@@ -8,7 +8,7 @@ Start in **Simple**. **Run a demo** uses synthetic prices to exercise the full r
 
 **My Strategy → Calculate futures position size** uses hypothetical dated contracts and your dollar risk limit. **Prop Firm → Simulate challenge** uses the first strategy in your last guided report by default. Select another source explicitly. The generic rules are illustrative. Open **Live Market** to choose a separate Kraken market. **Connect & remember** allows recent trade backfill and future reconnections. Seconds use real trades only and history may be partial.
 
-Switch **Workspace** to **Advanced** for the detailed workflows below. See the [v0.9.0 report](docs/CODEX_MISSION_007.md) for defaults, limitations and review checks. Local site storage includes guided drafts, attempts, reports and challenge settings.
+Switch **Workspace** to **Advanced** for the detailed workflows below. See the [v0.10.0 report](docs/CODEX_MISSION_008.md) for defaults, limitations and review checks. Local site storage includes guided drafts, attempts, reports and challenge settings.
 
 ## Search and improve
 
@@ -24,7 +24,16 @@ After a guided analysis, choose **Review strategy health** and **Freeze and revi
 
 Use **Investigate deterioration** to see explanations and **View supporting evidence** for sample sizes and condition groups. **Test suggested improvements** sends the frozen version and matching history to the existing comparison engine after confirmation. A saved review or repeated comparison does not establish independent performance. Exported JSON contains private rules and trade outcomes. Deleting a review leaves strategy versions, candles and exposure records intact.
 
-Live Market describes confirmed conditions for the displayed Kraken interval only. Seconds and forming prices remain provisional. Health reviews are historical snapshots. There is no background service or paper trading. See [the methodology](docs/CODEX_MISSION_007.md).
+Live Market describes confirmed conditions for the displayed Kraken interval only. Seconds and forming prices remain provisional. Health reviews are historical snapshots. Paper accounts keep prospective observations separate. There is no background service. See [the methodology](docs/CODEX_MISSION_007.md).
+
+## Paper trading
+
+Open **Paper trading** on Dashboard or **Open paper trading** on Live Market. Create an account with a unique name, virtual balance, modeled stop-risk cap and exposure ceiling. Each account stores its own rule version. Only one account runs at a time. This is exploratory and cannot send real orders.
+
+- **Synthetic MES exercise** runs offline. To see a complete example choose a direction, create the account, explicitly enable automatic simulation, start monitoring and advance four synthetic events. The scenario is scripted. No CME connection or expected performance is implied.
+- **Kraken spot** supports BTC/USD and ETH/USD. Select the matching instrument and interval in Live Market and use **Connect & remember** where authorized. Choose the minute EMA example or refresh compatible saved versions. For a reference, first freeze a Kraken health review and use that exact version with matching capital. Select optional generic rules before account creation. Start monitoring before a new candle closes. With automatic simulation off, entry signals are observations only.
+- The journal includes local decisions, interruptions and simulated trades. JSON includes filtered events. CSV includes filtered closed trades. Timestamps in exports are epoch milliseconds. Keep these private. Activity is saved locally in the browser profile, without encryption or cloud sync. Use separate browser profiles on shared devices.
+- Keep the monitoring tab open. A suspended tab, network gap or restart may miss events. Review the account and restart explicitly. An unresolved open position requires acknowledgement and remains restricted to exits. **Archive** preserves the history. Create another account for a new strategy. See the [execution and recovery notes](docs/CODEX_MISSION_008.md).
 
 ## Windows launcher
 
@@ -73,6 +82,6 @@ For static hosting, stage only index.html, assets/, sw.js and manifest.webmanife
 
 ## Verify
 
-Run `node --test tests/*.test.mjs`. Browser regression requires Edge and Playwright Core. Install it outside the app, set PW_CORE to its absolute package directory and run `node tests/browser.cjs`. Leave PROBE unset for fixtures. PROBE=1 requests public BTC/USD data from Bitstamp and Kraken. PROBE=kraken tests Kraken live and substitutes deterministic Bitstamp responses in the isolated test browser only. See the [mission report](docs/CODEX_MISSION_007.md) and [deferred beta checklist](docs/ROADMAP.md).
+Run `node --test tests/*.test.mjs`. Browser regression requires Edge and Playwright Core. Install it outside the app, set PW_CORE to its absolute package directory and run `node tests/browser.cjs`. Leave PROBE unset for fixtures. PROBE=1 requests public BTC/USD data from Bitstamp and Kraken. PROBE=kraken tests Kraken live and substitutes deterministic Bitstamp responses in the isolated test browser only. See the [mission report](docs/CODEX_MISSION_008.md) and [deferred beta checklist](docs/ROADMAP.md).
 
 Charts use TradingView Lightweight Charts™ 5.0.9 under [Apache 2.0](assets/charts-LICENSE.txt). Keep the attribution links, copyright notice and license when hosting.

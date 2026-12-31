@@ -52,6 +52,22 @@ body:not(.simple) .guided,.simple #status,.simple .panel[data-page]:not(.guided)
 #healthPanel .tablewrap{margin-bottom:14px}
 #healthPanel summary{cursor:pointer}
 #healthPanel .actions{display:flex;flex-wrap:wrap;gap:8px}
+#paperPanel{min-width:0;max-width:100%;scroll-margin-top:12px}
+#paperPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:12px}
+#paperPanel input[type=checkbox]{width:auto;vertical-align:middle}
+#paperPanel .actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+#paperPanel select,#paperPanel .fields>*{min-width:0;max-width:100%}
+#paperPanel .metric{min-width:0;overflow-wrap:anywhere}
+#paperPanel .metrics{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#paperPanel .metric strong{font-size:17px}
+#paperPanel p{line-height:1.55}
+.paperStatus{padding:18px;border-radius:15px;background:#16273c;border:1px solid #304a66;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.paperStatus>*{flex:1 1 210px}
+#paperState{color:#9dceff;margin:5px 0}
+#paperTitle,#paperLimits,#paperNote{color:#ffca89}
+.paperBanner{position:fixed;z-index:12;bottom:18px;right:18px;max-width:min(430px,88vw);padding:16px;background:#153553;border:1px solid #75b8ed;color:white;border-radius:12px;pointer-events:none}
+#paperFigure .plot{height:260px}
+#journalRows{max-height:420px;overflow:auto}
 .simple .searchAdvanced{display:none}
 #findPanel{min-width:0;scroll-margin-top:12px}
 #findPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:12px}

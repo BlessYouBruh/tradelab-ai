@@ -117,7 +117,7 @@ export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=
             if(last&&id<=last.id)continue
             if(last&&id>last.id+1){gap=true;recover()}
             last={id,t,price:x.price,received:beat,quantity:x.qty,snapshot:m.type==='snapshot'}
-            if(!last.snapshot){attempt=0;onTrade(last)}
+            if(!last.snapshot){attempt=0;onTrade(last,timing)}
           }
         }
       }

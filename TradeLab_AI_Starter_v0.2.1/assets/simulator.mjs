@@ -95,18 +95,7 @@ export function simulate(rows,p,start,limit,signals,atr,stress={}){
       if(long&&short)blocked++
       const dir=long===short?0:long?1:-1
       if(dir&&(!stress.skip||i%stress.skip!==0)&&session(t,p)&&open.every(x=>x.dir===dir)){
-        const price=o*(1+dir*friction)
-        const dist=p.stopMode==='ATR'?atr[decision]*p.stop:price*p.stop/100
-        const stop=price-dir*dist
-        const reward=p.targetMode==='ATR'?atr[decision]*p.target:p.targetMode==='Percent'?price*p.target/100:dist*p.target
-        const target=price+dir*reward
-        const atStop=stop*(1-dir*friction)
-        const unitLoss=dir*(price-atStop)+fee*(price+atStop)
-        const budget=p.sizing==='Equity %'?eq*p.size/100:p.size
-        const desired=p.sizing==='Fixed units'?p.size:budget/unitLoss/p.multiplier
-        const remaining=eq*p.exposure/100-open.reduce((s,x)=>s+x.units*o,0)
-        const qty=Math.floor(Math.min(desired,remaining/(price*(1+fee)*p.multiplier))/p.lot)*p.lot
-        const units=qty*p.multiplier
+        const {price,dist,stop,reward,target,unitLoss,qty,units}=sizeOrder(p,dir,o,eq,open,atr[decision])
         if(qty>0&&Number.isFinite(qty)&&dist>0&&reward>0&&stop>0&&target>0&&dir*(o-stop)>0){
           const entryFee=price*units*fee
           cash-=entryFee
@@ -157,4 +146,21 @@ export function run(rows,p,reveal,total){
   const parts=[[0,a],[a,b]]
   if(reveal)parts.push([b,total])
   return {observations,parts:parts.map(([start,limit])=>({start,limit,...simulate(rows,p,start,limit,signals,atr)}))}
+}
+
+export function sizeOrder(p,dir,o,eq,open,volatility){
+  const friction=(p.spread/2+p.slip)/100,fee=p.fee/100
+  const price=o*(1+dir*friction)
+  const dist=p.stopMode==='ATR'?volatility*p.stop:price*p.stop/100
+  const stop=price-dir*dist
+  const reward=p.targetMode==='ATR'?volatility*p.target:p.targetMode==='Percent'?price*p.target/100:dist*p.target
+  const target=price+dir*reward
+  const atStop=stop*(1-dir*friction)
+  const unitLoss=dir*(price-atStop)+fee*(price+atStop)
+  const budget=p.sizing==='Equity %'?eq*p.size/100:p.size
+  const desired=p.sizing==='Fixed units'?p.size:budget/unitLoss/p.multiplier
+  const remaining=eq*p.exposure/100-open.reduce((s,x)=>s+x.units*o,0)
+  const qty=Math.floor(Math.min(desired,remaining/(price*(1+fee)*p.multiplier))/p.lot)*p.lot
+  const units=qty*p.multiplier
+  return {price,dist,stop,reward,target,unitLoss,qty,units}
 }

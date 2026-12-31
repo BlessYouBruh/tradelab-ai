@@ -1,3 +1,4 @@
+import {setupPaper} from './paper-ui.mjs'
 import {setupHealth} from './health-ui.mjs'
 import {home} from './simple-ui.mjs'
 import {setupSearch} from './search-ui.mjs'
@@ -264,7 +265,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.9.0'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.10.0'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)
@@ -314,7 +315,8 @@ function currentProfile(){
 }
 const shared={el,val,num,say,node,api,config,range,prepare,coverage,execute,currentProfile,log,id,menu,save,get}
 const investigate=setupSearch(shared)
-setupHealth({...shared,latest:()=>latest,investigate})
+const compareReference=setupHealth({...shared,latest:()=>latest,investigate})
+setupPaper({...shared,compareReference})
 el('simulateChallenge').onclick=async()=>{
   if(task)return
   const control=task=new AbortController()

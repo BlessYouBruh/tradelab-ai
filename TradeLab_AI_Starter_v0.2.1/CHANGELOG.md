@@ -1,4 +1,8 @@
 # Changelog
+## 0.10.0 — Mission #008
+- Added local exploratory paper accounts, prospective confirmed-candle decisions, next-trade fills, generic account protection, frozen health comparisons and a synthetic MES exercise.
+- Added chart markers, position levels, filtered journal exports, opt-in alerts, restart review and duplicate guards. No broker connectivity or live certification. See [Mission #008](docs/CODEX_MISSION_008.md).
+
 ## 0.9.0 — Mission #007
 - Added frozen historical health reviews, rolling evidence, block-based warnings and conservative status transitions.
 - Added overlapping market conditions to confirmed Kraken candles, historical signal groups, optional challenge warnings and version-preserving comparisons.

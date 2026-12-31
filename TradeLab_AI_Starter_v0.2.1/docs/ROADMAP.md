@@ -4,6 +4,8 @@ Each mission ends with automated regression and browser evidence, a concise repo
 
 ## Deferred beta checklist
 
+- [ ] On the intended device, check background throttling, page restoration, sound policy and interrupted open positions with a virtual account only. Compare any later authorized feed against its terminal. No broker orders.
+
 - [ ] On the intended desktop and phone, check installation, offline reopening, touch chart controls, update and local data persistence under actual device storage policies.
 - [ ] If an authorized futures account becomes available, verify venue entitlements, instrument months, sessions, quotes, timestamps and reconnect behavior against its licensed terminal. Keep live signals gated pending independent validation and risk checks.
 - [ ] If the trader identifies a prop account, reconcile the exact firm's product, phase, rule date, loss resets, fees and payout terms against its account portal. Do not share credentials.
@@ -19,6 +21,6 @@ Scope can be revised or inserted by request. Each mission needs regression tests
 5. **#005 Guided research, historical preload and prop evaluation** — v0.7.0 submitted for review. See CODEX_MISSION_005.md for coverage, generic rules, start windows and uncertainty. Named products, news and weekend restrictions, event replay and licensed futures data remain open. Confirm product, phase and official effective rules before offering any preset.
 6. **#006 Automatic pattern discovery and strategy optimization** — v0.8.0 implemented for local review. See [Mission #006](CODEX_MISSION_006.md) for the bounded library, comparisons, safeguards and benchmarks. Independent replication and provider-specific validation remain open.
 7. **#007 Strategy decay and market regime detection** — v0.9.0 submitted for local review. See [Mission #007](CODEX_MISSION_007.md) for historical monitoring, synthetic false alarms and confirmed live conditions. Prospective calibration and trader acceptance remain open.
-8. **#008 Live decision assistant and paper trading** — default WAIT or NO TRADE for missing validation, stale data or risk blocks. Explain BUY/SELL/HOLD/EXIT with version, instrument, interval, time, regime, triggers, confirmations, entry, invalidation, stops, targets, risk, firm limits and freshness. Replay interruptions, reconcile paper positions and journal decisions. No real orders.
+8. **#008 Live decision assistant and paper trading** — v0.10.0 implemented for local review. See [Mission #008](CODEX_MISSION_008.md) for the single active simulation, frozen versions, forward-only observations, interruption policy and limitations. Real-money guidance remains WAIT.
 9. **#009 Shareable website deployment and installation** — verify static host and provider licensing, independent profiles, optional encrypted backup/restore, accessible layouts and rollback. If continuous monitoring is authorized, evaluate a personal always-on worker with server-side secrets, scoped authenticated access and rate quotas. Check free-tier sleep and licensing before promising uptime.
 10. **#010 Final quality assurance and beta release** — independent replication, fresh holdouts, execution and data audit, browser/device matrix, privacy review, disaster recovery and beta signoff.
