@@ -49,6 +49,12 @@ const log=new Promise((ok,fail)=>{
   r.onupgradeneeded=()=>r.result.createObjectStore('log',{keyPath:'id'})
   r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)
 })
+export async function priorGridSize(hash){
+  const ids=(await record('getAllKeys')).filter(k=>k.endsWith(hash)&&!k.startsWith('Report '))
+  let count=0
+  for(const id of ids)count+=(await record('get',id)).grid.length
+  return count
+}
 async function record(method,value){
   const db=await log
   return new Promise((ok,fail)=>{
@@ -157,7 +163,7 @@ export function setupLab(api){
       const keys=await history()
       const exposed=(await api.store('exposure','getAll')).some(x=>x.venue===meta.venue&&x.symbol===meta.symbol&&x.to>=from&&x.from<end(meta.to,p.minutes))
       const id=new Date().toISOString()+' '+crypto.randomUUID()+' '+meta.hash
-      const entry={id,meta,p,c,profile,otherId,other,grid:grid(p,c),exposed,prior:keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')).length,app:'0.7.0'}
+      const entry={id,meta,p,c,profile,otherId,other,grid:grid(p,c),exposed,prior:keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')).length,app:'0.8.0'}
       entry.familySize=entry.grid.length
       for(const k of keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')))entry.familySize+=(await record('get',k)).grid.length
       await record('add',entry)

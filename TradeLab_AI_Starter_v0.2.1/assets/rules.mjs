@@ -1,5 +1,5 @@
 import {frames,end,roll,missing} from './frames.mjs'
-export const metrics=['Close','Open','High','Low','Volume','SMA','EMA','RSI','ATR','MACD','Signal','Upper band','Lower band','Previous high','Previous low','Body','Upper wick','Lower wick']
+export const metrics=['Close','Open','High','Low','Volume','Average volume','SMA','EMA','RSI','ATR','MACD','Signal','Upper band','Lower band','Previous high','Previous low','Body','Upper wick','Lower wick']
 export const groups=['Long entry','Short entry','Long exit','Short exit','Market filter']
 export const leaf=()=>({left:'Close',a:20,op:'>',right:'EMA',b:20,value:0,frame:0})
 export function validateRules(node,base,depth=0){
@@ -37,7 +37,7 @@ function ema(x,n){
   })
 }
 export function series(rows,type,n){
-  const close=rows.map(b=>b.c)
+  const close=rows.map(b=>type==='Average volume'?b.v:b.c)
   if(type==='EMA')return ema(close,n)
   if(type==='Signal'||type==='MACD'){
     const slow=ema(close,26),line=ema(close,12).map((v,i)=>v-slow[i])
@@ -47,6 +47,10 @@ export function series(rows,type,n){
   return rows.map(({o,h,l,c,v},i)=>{
     const prev=close[i-1]??c
     switch(type){
+      case 'Average volume':
+        sum+=v
+        if(i>=n)sum-=close[i-n]
+        return i<n-1?NaN:sum/n
       case 'Close':return c
       case 'Open':return o
       case 'High':return h

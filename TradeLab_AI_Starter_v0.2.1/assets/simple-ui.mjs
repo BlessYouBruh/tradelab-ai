@@ -9,7 +9,7 @@ export const home=`
 <aside><span>Research verdict</span><strong id="homeVerdict">Not evaluated</strong><p id="homeStrategy">No strategy tested yet</p></aside>
 </div>
 <div class="quick">
-<button id="patterns"><span>01 / EXPLORE</span>Discover potential patterns <b>↗</b></button>
+<button id="patterns"><span>01 / EXPLORE</span>Discover potential strategies <b>↗</b></button>
 <button data-go="prop"><span>02 / EVALUATE</span>Simulate a prop-firm challenge <b>↗</b></button>
 <button data-go="live"><span>03 / OBSERVE</span>Watch the live market <b>↗</b></button>
 </div>
@@ -20,7 +20,7 @@ export const home=`
 </div></section>
 <section class="guided panel" data-page="strategy">
 <span class="eyebrow">MY STRATEGY</span><h2>What would you like to test?</h2>
-<div class="quick" id="pathsGuide"><button value="mine">Test my existing strategy</button><button value="template">Explore demonstration strategies</button><button value="discover">Discover potential strategies</button></div>
+<div class="quick" id="pathsGuide"><button value="mine">Test my existing strategy</button><button value="template">Explore demonstration strategies</button><button value="discover">Compare three templates</button></div>
 <p id="pathHelp"></p>
 <div id="templateChoices" class="actions"><button>Trend</button><button>Breakout</button><button>Mean reversion</button></div>
 <div class="fields"><label>Market<select id="guideSource"><option value="Synthetic">Synthetic demo · no network</option><option>Bitstamp BTC/USD</option><option>Bitstamp ETH/USD</option><option>Kraken BTC/USD</option><option>Kraken ETH/USD</option></select></label>
@@ -37,7 +37,7 @@ ${field('lookback','Look back this many candles',20,1)}
 ${field('guideCapital','Starting balance ($)',10000)}${field('guideSize','Planned risk per trade (%)',1)}
 ${field('guideStop','Stop distance (%)',2)}${field('guideReward','Target as a multiple of risk',2)}${field('guideCooldown','Candles to wait after exit',0,1)}</div>
 <p>Illustrative settings only. Actual losses can exceed your planned amount. Fees 0.1% and slippage 0.05% per side.</p></details>
-<div class="actions"><button id="guideAnalyze">Analyze Strategy</button><button id="saveGuided" class="secondary">Save a copy</button></div>
+<div class="actions"><button id="guideAnalyze">Analyze Strategy</button><button id="improveOpen" class="secondary">Improve my strategy</button><button id="saveGuided" class="secondary">Save a copy</button></div>
 <details><summary>Saved strategies</summary><label>Choose a version<select id="savedGuides"></select></label><button id="editGuide">Edit a copy</button></details>
 <p id="guideFeedback" role="status"></p></section>
 <section class="guided panel" data-page="research">

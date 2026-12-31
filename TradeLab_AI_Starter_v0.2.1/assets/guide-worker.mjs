@@ -1,8 +1,18 @@
 import {experiment,standard} from './quant.mjs'
 import {run} from './simulator.mjs'
 import {challenges} from './challenge.mjs'
-self.onmessage=({data:{rows,total,plans,profile}})=>{
+import {search} from './discovery.mjs'
+self.onmessage=({data:{rows,total,plans,profile,options}})=>{
   try{
+    if(options){
+      const start=performance.now()
+      let last=-1
+      const result=search({rows,total,plans,options},msg=>{
+        if(msg.progress-last>=.005){postMessage(msg);last=msg.progress}
+      })
+      postMessage({...result,ms:performance.now()-start})
+      return
+    }
     if(rows.length!==Math.floor(total*.8)||total<300)throw Error('At least 300 consecutive closed candles are needed.')
     if(profile){postMessage({runs:challenges(rows,plans[0],profile)});return}
     const results=[]

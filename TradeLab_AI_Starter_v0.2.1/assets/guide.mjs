@@ -1,4 +1,5 @@
 import {home} from './simple-ui.mjs'
+import {setupSearch} from './search-ui.mjs'
 import {guidedApi as api} from './studio.mjs'
 import {setupRisk} from './risk.mjs'
 import {bounds,read,sync} from './database.mjs'
@@ -81,8 +82,8 @@ restore(get('draft'));estimate();setPath('mine')
 el('begin').onclick=()=>{setPath('mine');showView('strategy')}
 el('patterns').onclick=()=>{setPath('discover');showView('strategy')}
 const db=new Promise((ok,fail)=>{
-  const req=indexedDB.open('tradelab.guided',1)
-  req.onupgradeneeded=()=>{for(const key of ['versions','attempts','reports'])req.result.createObjectStore(key,{keyPath:'id'})}
+  const req=indexedDB.open('tradelab.guided',2)
+  req.onupgradeneeded=()=>{for(const key of ['versions','attempts','reports','searches','outcomes'])if(!req.result.objectStoreNames.contains(key))req.result.createObjectStore(key,{keyPath:'id'})}
   req.onerror=()=>fail(req.error);req.onsuccess=()=>ok(req.result)
 })
 async function log(table,method,value){
@@ -126,9 +127,9 @@ function coverage(meta){
 }
 async function prepare(g,signal,progress,existing){
   const source={symbol:g.symbol,venue:g.venue,minutes:g.minutes}
-  const [first,last]=existing?[existing.from,existing.to]:range(g)
+  const [first,last]=existing?[existing.from,existing.to]:g.periodRange||range(g)
   let rows
-  if(g.symbol==='Synthetic')rows=syntheticFixture()
+  if(g.symbol==='Synthetic')rows=syntheticFixture().filter(b=>!g.periodRange||b.t>=first&&b.t<=last)
   else{
     rows=await read(source,first,last)
     const needed=(last-first)/(g.minutes*60000)+1
@@ -260,7 +261,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.7.0'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.8.0'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)
@@ -301,6 +302,14 @@ el('challengePanel').oninput=()=>{
   el('survival').replaceChildren()
   say('homeProp','Challenge not evaluated');say('propMessage','')
 }
+function currentProfile(){
+  const c={...profile,capital:num('pcapital'),target:num('pgoal'),second:num('psecond'),daily:num('pday'),total:num('ptotal'),
+    model:val('pmodel'),lock:val('plock')==='Yes',days:num('pdays'),consistency:num('pconsistent'),max:num('pqty'),
+    zone:val('pzone'),reset:val('presetTime'),open:val('popen'),close:val('pclose'),fee:num('pfee'),payout:num('pgross'),split:num('psplit')}
+  checkProfile(c)
+  return c
+}
+setupSearch({el,val,num,say,node,api,config,range,prepare,coverage,execute,currentProfile,log,id,menu,save,get})
 el('simulateChallenge').onclick=async()=>{
   if(task)return
   const control=task=new AbortController()
@@ -311,10 +320,7 @@ el('simulateChallenge').onclick=async()=>{
   say('propMessage','Checking different starting dates…')
   say('homeProp','Challenge not evaluated')
   try{
-    const c={...profile,capital:num('pcapital'),target:num('pgoal'),second:num('psecond'),daily:num('pday'),total:num('ptotal'),
-      model:val('pmodel'),lock:val('plock')==='Yes',days:num('pdays'),consistency:num('pconsistent'),max:num('pqty'),
-      zone:val('pzone'),reset:val('presetTime'),open:val('popen'),close:val('pclose'),fee:num('pfee'),payout:num('pgross'),split:num('psplit')}
-    checkProfile(c)
+    const c=currentProfile()
     let rows,p,total,baseline
     if(val('propSource')==='guide'){
       if(!prepared||!latest)throw Error('Analyze a strategy first or select the synthetic demonstration.')

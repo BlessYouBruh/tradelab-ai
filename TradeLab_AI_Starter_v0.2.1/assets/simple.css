@@ -43,6 +43,13 @@ body:not(.simple) .guided,.simple #status,.simple .panel[data-page]:not(.guided)
 #guideResults .metric strong{font-size:17px}
 #guideResults .metric span{font-size:13px}
 #guideResults .metric{padding:16px}
+.simple .searchAdvanced{display:none}
+#findPanel{min-width:0;scroll-margin-top:12px}
+#findPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font-size:12px}
+#findPanel .alternative{background:#101e30;padding:18px;margin:14px 0;border:1px solid #2c425a;border-radius:14px}
+#findPanel .alternative strong{color:#a4d5ff}
+#findPanel progress{max-width:100%}
+#findPanel select{max-width:100%;min-width:0}
 #guideResults .alternative{padding:14px 0;border-top:1px solid var(--line)}
 #guideResults h3{margin-top:22px}
 .simple .panel,.simple label,.simple .fields>*{min-width:0}

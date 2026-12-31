@@ -291,6 +291,18 @@ function connect(){
   switchView()
   preload()
   if(hours())cleanup(false).catch(warn)
+  // A one-second heartbeat can consistently miss the forming one-second bar.
+  // Batch bursts while letting actual stream arrivals drive the chart.
+  let paintTimer
+  function queuePaint(){
+    if(minutes>=0||paintTimer||signal.aborted)return
+    paintTimer=setTimeout(()=>{
+      paintTimer=null
+      if(signal.aborted||minutes>=0||!pending.length)return
+      flush();drawTape()
+    },100)
+  }
+  signal.addEventListener('abort',()=>clearTimeout(paintTimer),{once:true})
   stop=monitor(symbol,({state,status,last,gap,timing})=>{
     offset=timing?.offset||0
     flush()
@@ -304,7 +316,7 @@ function connect(){
       '\nOne-way network latency unknown.'+(gap?' Sequence gap possible. Only closed bars are reconciled.':'')
     const closed=confirmed.at(-1)?.t||0
     if(minutes>0&&state==='Connected'&&Date.now()>nextCheck&&end(end(closed,minutes),minutes)<=Date.now())refresh()
-  },WebSocket,globalThis,()=>{},()=>{refresh();if(minutes>0)preload()},trade=>pending.push(trade))
+  },WebSocket,globalThis,queuePaint,()=>{refresh();if(minutes>0)preload()},trade=>pending.push(trade))
 }
 el('connect').onclick=connect
 el('disconnect').onclick=()=>disconnect()

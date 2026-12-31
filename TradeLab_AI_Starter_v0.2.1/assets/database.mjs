@@ -96,6 +96,9 @@ function delay(ms,signal){
   })
 }
 let next=0
+export function providerError(status){
+  return status===403?'Bitstamp denied this request (403). Check access in your region. Saved candles are unchanged.':'Bitstamp HTTP '+status
+}
 async function bitstamp(config,start,end,signal,progress){
   const step=config.minutes*60000,count=1+(end-start)/step
   const url='https://www.bitstamp.net/api/v2/ohlc/'+config.symbol.replace('/','').toLowerCase()+
@@ -117,11 +120,11 @@ async function bitstamp(config,start,end,signal,progress){
       if(bars.some(b=>b.t<start||b.t>end))throw Error('Unexpected provider date range')
       return validate(bars,step)
     }
-    if(response&&response.status<500&&response.status!==429)throw Error('Bitstamp HTTP '+response.status)
+    if(response&&response.status<500&&response.status!==429)throw Error(providerError(response.status))
     const retry=response?.headers.get('Retry-After')
     const wait=Math.max(2000*2**attempt,Number(retry)*1000||Date.parse(retry)-Date.now()||0)
     next=Date.now()+wait
-    if(wait>30000||attempt===3)throw Error('Bitstamp unavailable or throttled. Retry later.')
+    if(wait>30000||attempt===3)throw Error('Bitstamp did not return usable data. Network, browser or provider restrictions may apply. Retry later or choose another venue explicitly.')
   }
 }
 export async function sync(config,start,end,signal,progress){

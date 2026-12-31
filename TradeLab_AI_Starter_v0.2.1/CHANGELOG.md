@@ -1,4 +1,9 @@
 # Changelog
+## 0.8.0 — Mission #006
+- Added bounded discovery across twelve rule families, development pattern summaries, immutable draft comparisons and optional generic challenge checks.
+- Added worker budgets, cancellation, local attempt history, exact-match result reuse and evidence-based screening. Added average volume to declarative rules.
+- Clarified provider errors and retained separate venue caches. See [Mission #006](docs/CODEX_MISSION_006.md).
+
 ## 0.7.0 — Mission #005
 - Default Simple workspace with guided strategies, automatic history preparation, local research reports, bounded discovery and editable comparison copies. Advanced controls remain available.
 - Added partial Kraken recent trade backfill alongside streaming, configurable chart depth and per-market restoration.

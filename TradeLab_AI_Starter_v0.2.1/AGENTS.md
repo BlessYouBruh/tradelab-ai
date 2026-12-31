@@ -1,5 +1,10 @@
 # TradeLab AI engineering instructions
 
+## Mission #006 maintenance
+- Read docs/CODEX_MISSION_006.md. Preserve registered declarative candidates, original drafts and prior search records on database upgrades. Limit worker input to included rows. Choose parameter settings on prior training windows only.
+- Verify search cancellation, costs, challenge breaches, no future leakage, cache identity and repeated searches. Reuse requires identical data, rules, assumptions, exposure context and engine version. Keep descriptive pattern groups separate from evidence of an edge.
+- Preserve provider errors and cached history. Never silently substitute another venue. Real futures and live signals stay gated.
+
 ## Permanent verification workflow
 - Take responsibility for verification. Do not require the owner to benchmark each mission. Use targeted inspection and tests during development, then run the full automated suite and realistic beginner and Advanced browser workflows before signing off.
 - Include deterministic fixtures, hand-calculated boundaries, reproducible commands, version and offline update checks. Separate external probes from fixtures. Report failures, unverified behavior and dependencies concisely.
