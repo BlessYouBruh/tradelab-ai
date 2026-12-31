@@ -1,0 +1,96 @@
+const {chromium}=require(process.env.PW_CORE||'playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+  let initial=true
+  const server=(await import('../serve.mjs')).serve('/lab/',()=>initial?'// update fixture\nself.addEventListener("install",()=>{})':null)
+  server.listen(0,'127.0.0.1')
+  await require('events').once(server,'listening')
+  const url='http://127.0.0.1:'+server.address().port+'/lab/'
+  let browser
+  try{
+    browser=await chromium.launch({channel:'msedge',headless:true})
+    const p=await (await browser.newContext()).newPage(), errors=[]
+    p.on('pageerror',e=>{console.error(e);errors.push(e)})
+
+    await p.goto(url)
+    await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+    initial=false
+    await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()})
+    await p.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting)
+    const q=await p.context().newPage()
+    await p.close()
+    q.on("pageerror",e=>{console.error(e);errors.push(e)})
+    await q.goto(url)
+    await q.waitForFunction(async()=>!!(await caches.match('./assets/feed.mjs')))
+    await q.context().setOffline(true)
+    await q.reload()
+    await q.waitForSelector('#connection')
+    await q.context().setOffline(false)
+    console.log('worker update and offline shell OK')
+    const nav=name=>q.click('[data-view='+name+']')
+    await nav('history')
+    await q.click('summary')
+    await q.click('#demo')
+    assert.match(await q.innerText('#status'),/SYNTHETIC/)
+    await nav('strategy')
+    await q.click('#run')
+    assert.match(await q.innerText('#verdict'),/Synthetic/)
+    for(const kind of ['breakout','rsi','ema']){
+      await nav('strategy')
+      await q.selectOption('#kind',kind)
+      await q.click('#run')
+      const stats=await q.evaluate(()=>[lastResearch.train.n,lastResearch.valid.n,lastResearch.test.n,+lastResearch.test.ret.toFixed(8)])
+      // Synthetic regression values measured at c5bf2bc
+      assert.deepEqual(stats,{breakout:[13,4,3,-0.01098024],rsi:[6,2,1,-0.01489568],ema:[8,2,2,0.0047931]}[kind])
+    }
+    for(const width of [390,1366]){
+      await q.setViewportSize({width,height:820})
+      for(const name of await q.locator('[data-view]').evaluateAll(xs=>xs.map(x=>x.dataset.view))){
+        await nav(name)
+        assert.equal(await q.evaluate(()=>document.documentElement.scrollWidth),width,name+' overflow')
+      }
+      console.log('10 views OK',width)
+    }
+    await nav('strategy')
+    await q.fill('#capital','12345')
+    assert(await q.isDisabled('#export'))
+    await nav('prop')
+    const [download]=await Promise.all([q.waitForEvent('download'),q.click('#saveConfig')])
+    await nav('strategy')
+    await q.fill('#capital','5000')
+    await nav('settings')
+    await q.setInputFiles('#loadConfig',await download.path())
+    await q.waitForFunction(()=>document.querySelector('#capital').value==='12345')
+    console.log('settings JSON round trip OK')
+    await nav('settings')
+    await q.click('#saveLocal')
+    const other=await browser.newPage()
+    await other.goto(url)
+    assert.equal(await other.inputValue('#capital'),'10000')
+    await q.reload()
+    assert.equal(await q.inputValue('#capital'),'12345')
+    console.log('settings isolation and invalidation OK')
+    if(process.env.PROBE){
+      await nav('history')
+      await q.selectOption('#pair','BTC/USD')
+      await q.click('#download')
+      await q.waitForFunction(()=>!document.querySelector('#download').disabled)
+      console.log(await q.innerText('#status'))
+      await q.click('#restore')
+      console.log(await q.innerText('#status'))
+      await nav('strategy')
+      await q.click('#run')
+      assert.equal(await q.evaluate(()=>lastResearch.synthetic),false)
+      await nav('live')
+      await q.selectOption('#instrument','BTC/USD')
+      await q.click('#connect')
+      await q.waitForFunction(()=>document.querySelector('#quote').textContent.includes('Stream'),null,{timeout:18000}).catch(()=>{})
+      console.log(await q.innerText('#quote'))
+      assert.match(await q.innerText('#quote'),/Stream/)
+      await q.click('#disconnect')
+      assert(await q.isEnabled('#run'))
+      assert.equal(await q.evaluate(()=>synthetic),false)
+    }
+    assert.deepEqual(errors,[])
+  }finally{await browser?.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

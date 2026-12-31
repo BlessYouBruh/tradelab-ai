@@ -1,4 +1,10 @@
 # Changelog
+## 0.3.0 — Mission #001
+- Added user-selected Kraken historical snapshots, quality gates, candlesticks, cache controls and public trade monitoring with a WAIT guard.
+- Reorganized navigation into ten views. Preserved baseline simulations and v2 settings, strengthened invalidation and marked repeated analysis exploratory.
+- Added loopback server, module-aware offline shell, Node checks, Edge regressions and an optional live probe.
+- Recent history only. No public deployment, continuous monitoring, certified firm simulation or independent strategy validation.
+
 ## 0.2.1 — shareable foundation
 - Split existing prototype into HTML, stylesheet and scripts.
 - Added responsive workspace navigation, overview challenge summary, optional local settings, manifest/icons and offline shell.

@@ -6,3 +6,8 @@
 - Backtest rules: closed bars, chronological splits, no lookahead, realistic next-event fills, fees/spreads/slippage, session timezone handling, holdout protection, immutable strategy versions, reproducible data provenance and assumptions. Never optimize on the final holdout.
 - Prop rules must be versioned per firm/product/phase, linked to authoritative rule source and effective date, with tests for daily reset, floating losses, trailing equity/balance, and exact breach comparator. Generic simulation must not claim compliance.
 - Test deterministic fixtures, malformed inputs, no-trades, loss-limit breach, target, settings invalidation, mobile UI, service worker update, and stale/missing feed. Do not claim tests not executed.
+
+## Mission #001 maintenance
+- See docs/CODEX_MISSION_001.md for the revised scope and evidence. Keep provider transport in assets/market.mjs and page wiring in assets/feed.mjs. Require explicit market choice and disclose direct requests.
+- Run node --test tests/research.test.mjs and the Edge suite documented in README. Separate synthetic regressions from optional provider probes. Report coverage, device clock issues and unverified rights.
+- Serve modules with JavaScript MIME and bump the offline shell cache with releases. Never cache network feeds in the service worker. Stop for review between missions.
