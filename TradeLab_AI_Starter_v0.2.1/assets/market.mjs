@@ -1,7 +1,7 @@
 // Public Kraken spot adapters. UTC milliseconds inside the application.
 const pairs = {'BTC/USD':'XXBTZUSD','ETH/USD':'XETHZUSD'}
 export function key(symbol, minutes) {
-  if (!Object.hasOwn(pairs,symbol) || ![60,240,1440].includes(minutes)) throw Error('Choose a supported market and interval.')
+  if (!Object.hasOwn(pairs,symbol) || ![60,240,1440,10080].includes(minutes)) throw Error('Choose a supported market and interval.')
   return 'tradelab.ohlc.v1.'+symbol+'.'+minutes
 }
 const numeric = x => (typeof x==='number'||typeof x==='string' && x.trim()) ? Number(x) : NaN
@@ -32,7 +32,7 @@ export function cached(storage,symbol,minutes){
   return {...normalize(record.payload,symbol,minutes,record.at),at:record.at}
 }
 let nextRequest=0
-export async function history(symbol,minutes,signal,progress,request=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms))){
+export async function history(symbol,minutes,signal,progress,request=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms)),since){
   key(symbol,minutes)
   for(let i=0;i<3;i++){
     progress(i+1)
@@ -44,7 +44,7 @@ export async function history(symbol,minutes,signal,progress,request=fetch,sleep
     nextRequest=Date.now()+1100
     let response,payload
     try{
-      response=await request('https://api.kraken.com/0/public/OHLC?pair='+pairs[symbol]+'&interval='+minutes,
+      response=await request('https://api.kraken.com/0/public/OHLC?pair='+pairs[symbol] + '&interval='+minutes+(since?'&since='+since/1000:''),
         {signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
       if(response.ok) payload=await response.json()
     }catch(e){signal.throwIfAborted()}
@@ -66,11 +66,12 @@ export function freshness(state,t,now){
   const age=now-t
   return age< -1000||age>30000?'Stale':age>5000?'Delayed':'Live'
 }
-export function monitor(symbol,render,Socket=WebSocket,clock=globalThis){
+export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=()=>{},recover=()=>{}){
   key(symbol,60)
   let socket,timer,stopped=false,last,beat,attempt=0,state,gap=false,subscribed=false
+  let timing,sent
   function paint(){
-    render({state,status:state==="Connected"&&last?.snapshot?"Snapshot · awaiting update":freshness(state,last?.t,Date.now()),last,gap})
+    render({state,status:state==="Connected"&&last?.snapshot?"Snapshot · awaiting update":freshness(state,last?.t,Date.now()+(timing?.offset||0)),last,gap,timing})
   }
   function retry(){
     if(stopped||timer) return
@@ -85,31 +86,36 @@ export function monitor(symbol,render,Socket=WebSocket,clock=globalThis){
   }
   function connect(){
     timer=null
+    timing=undefined
     subscribed=false
     state='Connecting'
     beat=Date.now()
     paint()
     try{
       const ws=socket=new Socket('wss://ws.kraken.com/v2')
-      ws.onopen=()=>{if(ws===socket)ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[symbol],snapshot:true}}))}
+      ws.onopen=()=>{if(ws!==socket)return;sent=Date.now();ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:[symbol],snapshot:true}}))}
       ws.onclose=ws.onerror=()=>{if(ws===socket)retry()}
       ws.onmessage=event=>{
         if(ws!==socket)return
         let m
         try{m=JSON.parse(event.data)}catch{return}
         if(m?.success===false||m?.channel==='status'&&m.data?.[0]?.system!=='online')return retry()
-        if(m?.method==='subscribe'&&m.success&&m.result?.channel==='trade') subscribed=true
+        if(m?.method==='subscribe'&&m.success&&m.result?.channel==='trade'){
+          subscribed=true
+          timing=sampleClock(sent,Date.now(),m.time_in,m.time_out)
+          recover()
+        }
         if(!subscribed||!m?.channel)return
         beat=Date.now()
         state='Connected'
         if(m?.channel==='trade'&&['snapshot','update'].includes(m.type)&&Array.isArray(m.data)){
           for(const x of m.data){
             const t=Date.parse(x?.timestamp), id=x?.trade_id
-            if(x?.symbol!==symbol||!Number.isSafeInteger(id)||!Number.isFinite(t)||t>beat+1000||
+            if(x?.symbol!==symbol||!Number.isSafeInteger(id)||!Number.isFinite(t)||t>beat+(timing?.offset||0)+1000||
               !Number.isFinite(x.price)||x.price<=0||last&&id<=last.id) continue
-            if(last&&id>last.id+1)gap=true
-            last={id,t,price:x.price,latency:beat-t,snapshot:m.type==='snapshot'}
-            if(!last.snapshot)attempt=0
+            if(last&&id>last.id+1){gap=true;recover()}
+            last={id,t,price:x.price,received:beat,quantity:x.qty,snapshot:m.type==='snapshot'}
+            if(!last.snapshot){attempt=0;onTrade(last)}
           }
         }
       }
@@ -125,4 +131,17 @@ export function monitor(symbol,render,Socket=WebSocket,clock=globalThis){
     socket=null
     old?.close()
   }
+}
+export function sampleClock(sent,received,input,output){
+  const a=Date.parse(input),b=Date.parse(output)
+  const roundTrip=received-sent
+  if(![a,b,roundTrip].every(Number.isFinite)||b<a||roundTrip<0||roundTrip>10000||b-a>roundTrip+2)return
+  return {roundTrip,offset:Math.round(((a-sent)+(b-received))/2)}
+}
+export function aggregate(bar,trade,step){
+  const {price,quantity}=trade
+  const t=Math.floor(trade.t/step)*step
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(price)||price<=0||!Number.isFinite(t)||bar&&t<bar.t)return bar
+  if(!bar||bar.t!==t)return {t,o:price,h:price,l:price,c:price,v:quantity}
+  return {...bar,h:Math.max(bar.h,price),l:Math.min(bar.l,price),c:price,v:bar.v+quantity}
 }

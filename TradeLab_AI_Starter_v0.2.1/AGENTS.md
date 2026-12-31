@@ -11,3 +11,8 @@
 - See docs/CODEX_MISSION_001.md for the revised scope and evidence. Keep provider transport in assets/market.mjs and page wiring in assets/feed.mjs. Require explicit market choice and disclose direct requests.
 - Run node --test tests/research.test.mjs and the Edge suite documented in README. Separate synthetic regressions from optional provider probes. Report coverage, device clock issues and unverified rights.
 - Serve modules with JavaScript MIME and bump the offline shell cache with releases. Never cache network feeds in the service worker. Stop for review between missions.
+
+## Mission #002 maintenance
+- Read docs/CODEX_MISSION_002.md. Keep IndexedDB rows and progress scoped to venue, symbol, interval and UTC open. Never fill absent candles or merge venues. Only completed exchange bars may enter automatic research.
+- Keep chart attribution and Apache license. Never report handshake RTT as one-way latency. Connect & remember is opt-in, Disconnect revokes startup. Preview must exclude the final partition before indicator computation.
+- Run node --test tests/*.test.mjs and tests/browser.cjs as documented. Keep market probes optional and local. Update server identity, launcher detection, worker cache, UI and docs together at release.

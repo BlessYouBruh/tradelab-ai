@@ -1,6 +1,6 @@
 "use strict";
 const navButtons=[...document.querySelectorAll('[data-view]')];
-function showView(name){if(!navButtons.some(b=>b.dataset.view===name))name='overview';for(const b of navButtons)b.setAttribute('aria-pressed',String(b.dataset.view===name));for(const el of document.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==name;if(name==='overview')requestAnimationFrame(()=>draw(lastResearch?.test.curve||[]));}
+function showView(name){if(!navButtons.some(b=>b.dataset.view===name))name='overview';$('marketPanel').hidden=!['overview','live'].includes(name);for(const b of navButtons)b.setAttribute('aria-pressed',String(b.dataset.view===name));for(const el of document.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==name;if(name==='overview')requestAnimationFrame(()=>draw(lastResearch?.test.curve||[]));}
 for(const b of navButtons)b.addEventListener('click',()=>showView(b.dataset.view));for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click',()=>showView(b.dataset.go));
 function summary(){const c=Number($('capital').value);$('sumCapital').textContent=Number.isFinite(c)&&c>0?c.toLocaleString():'—';for(const [out,input] of [['sumTarget','ptarget'],['sumDaily','pdaily'],['sumMax','pmax']])$(out).textContent=$(input).value+'%';}
 for(const id of configIds)$(id).addEventListener('input',summary);$('loadConfig').addEventListener('change',()=>setTimeout(summary,100));
