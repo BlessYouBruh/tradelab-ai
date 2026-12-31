@@ -51,7 +51,7 @@ export function statistics(trades,capital,equity,dd){
     'Avg loss':lose.length?loss/lose.length:null,'Max DD %':dd*100,'Win streak':wins,'Loss streak':losses,Costs:sum(trades,'cost'),
     'Avg hours':n?sum(trades,'hours')/n:null},breakdown}
 }
-export function simulate(rows,p,start,limit,signals,atr){
+export function simulate(rows,p,start,limit,signals,atr,stress={}){
   const trades=[],curve=[],draw=[],open=[]
   const friction=(p.spread/2+p.slip)/100,fee=p.fee/100
   let cash=p.capital,peak=cash,dd=0,prior=cash,base=cash,day=-1,count=0,losses=0,until=0,halt=false,paused=false,blocked=0
@@ -82,21 +82,22 @@ export function simulate(rows,p,start,limit,signals,atr){
       day=Math.floor(t/86400000);base=prior;count=0;paused=false
     }
     for(const x of [...open]){
-      if(x.dir*(o-x.stop)<=0)close(x,o,t,'Gap stop')
+      if(x.dir*(o-x.stop)<=0)close(x,o*(1-x.dir*(stress.gap||0)),t,'Gap stop')
       else if(x.dir*(o-x.target)>=0)close(x,x.target,t,'Gap target')
-      else if(i>start&&signals[x.dir===1?2:3](i-1))close(x,o,t,'Exit rule')
+      else if(i>start+(stress.delay||0)&&signals[x.dir===1?2:3](i-1-(stress.delay||0)))close(x,o,t,'Exit rule')
     }
     const eq=equity(o,t)
     gate(eq)
-    if(i>start&&i<limit-1&&!halt&&!paused&&i>=until&&open.length<p.positions&&count<p.perDay&&signals[4](i-1)){
-      const long=signals[0](i-1),short=signals[1](i-1)
+    const decision=i-1-(stress.delay||0)
+    if(decision>=start&&i<limit-1&&!halt&&!paused&&i>=until&&open.length<p.positions&&count<p.perDay&&signals[4](decision)){
+      const long=signals[0](decision),short=signals[1](decision)
       if(long&&short)blocked++
       const dir=long===short?0:long?1:-1
-      if(dir&&session(t,p)&&open.every(x=>x.dir===dir)){
+      if(dir&&(!stress.skip||i%stress.skip!==0)&&session(t,p)&&open.every(x=>x.dir===dir)){
         const price=o*(1+dir*friction)
-        const dist=p.stopMode==='ATR'?atr[i-1]*p.stop:price*p.stop/100
+        const dist=p.stopMode==='ATR'?atr[decision]*p.stop:price*p.stop/100
         const stop=price-dir*dist
-        const reward=p.targetMode==='ATR'?atr[i-1]*p.target:p.targetMode==='Percent'?price*p.target/100:dist*p.target
+        const reward=p.targetMode==='ATR'?atr[decision]*p.target:p.targetMode==='Percent'?price*p.target/100:dist*p.target
         const target=price+dir*reward
         const atStop=stop*(1-dir*friction)
         const unitLoss=dir*(price-atStop)+fee*(price+atStop)
@@ -108,7 +109,7 @@ export function simulate(rows,p,start,limit,signals,atr){
         if(qty>0&&Number.isFinite(qty)&&dist>0&&reward>0&&stop>0&&target>0&&dir*(o-stop)>0){
           const entryFee=price*units*fee
           cash-=entryFee
-          open.push({entry:t,signal:rows[i-1].t,raw:o,dir,side:dir===1?'Long':'Short',price,qty,units,fee:entryFee,
+          open.push({entry:t,signal:rows[decision].t,raw:o,dir,side:dir===1?'Long':'Short',price,qty,units,fee:entryFee,
             stop,initial:stop,target,risk:units*unitLoss,dist,session:entrySession(t),levels:[{t,stop}]})
           count++
         }else blocked++

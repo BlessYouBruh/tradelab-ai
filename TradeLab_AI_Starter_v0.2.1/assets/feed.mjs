@@ -1,3 +1,4 @@
+import {scope,merge,reconstruct,events} from './tape.mjs'
 import {frames,label,native,duration,bucket,end,roll,missing as gaps} from './frames.mjs'
 import {aggregate,monitor} from './market.mjs'
 import {bounds,migrate,read,remove,sync} from './database.mjs'
@@ -120,11 +121,29 @@ el('forget').onclick=async()=>{
 }
 el('demo').addEventListener('click',reset,true)
 el('csv').addEventListener('change',reset,true)
-let session
+let session,switchView,cleanup
+const settings='tradelab.tape.v1'
+const historyCache=new Map()
+const scale=live.chart.timeScale()
+const remember=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+const recall=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+const options=recall(settings)
+if(options){
+  el('retain').value=options.hours
+  el('tapeLimit').value=options.limit
+  el('follow').checked=options.follow
+}
+const limit=()=>+el('tapeLimit').value||20000
+const hours=()=>+el('retain').value
+const cutoff=()=>Date.now()-hours()*3600000
+const warn=e=>el('tapeInfo').textContent='Trade cache unavailable · '+e.message
+let saveRange=()=>{}
 function disconnect(forget=true){
+  saveRange()
+  saveRange=()=>{}
   session?.abort()
   stop?.()
-  session=stop=null
+  session=stop=switchView=cleanup=null
   live.set([])
   el('connection').textContent='Kraken spot · Disconnected · WAIT'
   el('quote').textContent='WAIT — no active stream.'
@@ -137,59 +156,139 @@ function disconnect(forget=true){
 }
 function connect(){
   disconnect(false)
-  const symbol=el('instrument').value,minutes=+el('frame').value,step=duration(minutes)
+  const symbol=el('instrument').value
   if(!symbol){el('ticker').textContent='Choose a market first';return}
   authorized=true
   save()
-  const cfg={venue:'Kraken',symbol,minutes:native('Kraken',minutes)},signal=(session=new AbortController()).signal
+  const signal=(session=new AbortController()).signal
   el('connect').disabled=true
   el('disconnect').disabled=false
-  let observed=[],forming,loading=false,closed=0,nextCheck=0
+  let tape=[],pending=[],minutes,key,request,confirmed=[],origin='',dirty=true,loading=false
+  let nextCheck=0,lastTrim=0,offset=0,epoch=0,restore,revision=0
+  function trim(){
+    tape=merge(tape,[],limit(),hours()?cutoff():0)
+    lastTrim=Date.now()
+    if(hours())events(symbol,'trim',[],cutoff(),limit()).catch(warn)
+  }
+  function flush(){
+    if(!pending.length)return
+    const valid=merge([],pending,limit(),hours()?cutoff():0)
+    pending=[]
+    tape=merge(tape,valid,limit(),hours()?cutoff():0)
+    dirty=true
+    if(hours())events(symbol,'append',valid).catch(warn)
+  }
+  signal.addEventListener('abort',()=>{request?.abort();flush();trim()})
+  const position=()=>({range:scale.getVisibleRange(),spacing:scale.options().barSpacing,logical:scale.getVisibleLogicalRange()})
+  saveRange=()=>{if(key&&scale.getVisibleRange())remember('view.'+key,position())}
+  function drawTape(){
+    if(signal.aborted)return
+    const now=Date.now()+offset
+    const last=confirmed.at(-1)
+    const subset=last?tape.filter(t=>t.t>=end(last.t,minutes)):tape
+    const {bars,empty,unseen,breaks}=reconstruct(subset,minutes,now)
+    const rows=confirmed.concat(bars)
+    const view=restore||position()
+    live.set(rows)
+    if(rows.length){
+      if(view?.range&&view.range.to>=rows[0].t/1000&&view.range.from<=rows.at(-1).t/1000){
+        if(!el('follow').checked)scale.setVisibleRange(view.range)
+        if(view.spacing)scale.applyOptions({barSpacing:view.spacing})
+      }
+      if(el('follow').checked)scale.scrollToPosition(2,false)
+      restore=null
+    }
+    el('coverage').textContent=minutes<0?
+      'Observed only · '+bars.length+' buckets · '+empty+' empty between consecutive IDs · '+unseen+' unobserved · '+breaks+' sequence breaks. Unbounded gaps unknown.':
+      origin+' · '+coverage(confirmed,duration(minutes))+(minutes===native('Kraken',minutes)?' · native':' · aggregated')+' · forming bars are partial'
+    el('tapeInfo').textContent=tape.length+' unique events · ~'+(tape.length*.18).toFixed(1)+' KiB payload · '+(hours()?'local retention up to '+hours()+' h':'memory only')+' · last '+(tape.length?iso(tape.at(-1).t):'—')
+    dirty=false
+  }
   async function refresh(){
-    if(minutes<0){el('coverage').textContent='Live trades only · partial observations, no historical recovery';return}
-    if(loading||signal.aborted)return
+    if(minutes<0||loading||signal.aborted)return
     loading=true
+    const current=revision,frame=minutes,controller=request=new AbortController()
+    const cfg={venue:'Kraken',symbol,minutes:native('Kraken',frame)}
     nextCheck=Date.now()+15000
     try{
       await ready
-      signal.throwIfAborted()
-      const rows=roll(await sync(cfg,undefined,undefined,signal,()=>{}),cfg.minutes,minutes)
-      signal.throwIfAborted()
-      closed=rows.at(-1)?.t||0
-      if(forming?.t<=closed)forming=null
-      live.set(rows)
-      live.update(forming)
-      el('coverage').textContent=coverage(rows,step)+(minutes===cfg.minutes?' · native':' · aggregated from '+label(cfg.minutes))+' · forming OHLCV includes received trades only'
-    }catch(e){if(!signal.aborted)el('coverage').textContent='Closed candle sync failed · '+e.message}
-    finally{loading=false;usage()}
+      if(current!==revision||signal.aborted)return
+      if(!confirmed.length){
+        const cached=await read(cfg)
+        if(current!==revision||signal.aborted)return
+        confirmed=roll(cached,cfg.minutes,frame).slice(-2000)
+        origin='Cached history'
+        drawTape()
+      }
+      const rows=await sync(cfg,undefined,undefined,controller.signal,()=>{})
+      if(current!==revision||signal.aborted)return
+      confirmed=roll(rows,cfg.minutes,frame).slice(-2000)
+      historyCache.set(key,confirmed)
+      origin='Confirmed history'
+      drawTape()
+    }catch(e){if(!controller.signal.aborted){origin='Stale cache · '+e.message;drawTape()}}
+    finally{if(current===revision)loading=false}
   }
-  el('coverage').textContent='Synchronizing confirmed candles…'
-  refresh()
+  switchView=()=>{
+    saveRange()
+    revision++
+    request?.abort()
+    loading=false
+    minutes=+el('frame').value
+    key=scope(symbol)+'|'+minutes
+    restore=recall('view.'+key)
+    live.set([])
+    scale.resetTimeScale()
+    confirmed=historyCache.get(key)||[]
+    origin='Cached history'
+    flush();drawTape();refresh();save()
+  }
+  cleanup=async clear=>{
+    const token=++epoch
+    if(clear){tape=[];pending=[]}
+    if(clear||!hours())await events(symbol,'clear')
+    else{
+      const saved=await events(symbol,'read',[],cutoff(),limit())
+      if(signal.aborted||token!==epoch)return
+      tape=merge(tape,saved,limit(),cutoff())
+      if(tape.length)await events(symbol,'append',tape)
+    }
+    if(signal.aborted||token!==epoch)return
+    trim();drawTape()
+  }
+  switchView()
+  if(hours())cleanup(false).catch(warn)
   stop=monitor(symbol,({state,status,last,gap,timing})=>{
+    offset=timing?.offset||0
+    flush()
+    if(Date.now()-lastTrim>60000){trim();dirty=true}
+    if(dirty||tape.length&&end(bucket(tape.at(-1).t,minutes),minutes)<=Date.now()+offset&&el('liveChart').querySelector('output').textContent.includes('forming'))drawTape()
     el('connection').textContent='Kraken spot · '+symbol+' · '+label(minutes)+' · '+state+' · '+status+' · WAIT'
     el('ticker').textContent=last?'$'+last.price.toLocaleString('en-US',{maximumFractionDigits:8})+' · '+status:'WAIT · '+state
     el('quote').textContent=el('connection').textContent+(last?
       '\n'+(last.snapshot?'Snapshot':'Stream')+' · exchange '+iso(last.t)+' · received '+iso(last.received):'')+
       (timing?'\nExchange minus device ≈ '+timing.offset+' ms · subscription round trip '+timing.roundTrip+' ms':'\nClock offset unavailable')+
-      '\nOne-way network latency unknown.'+(gap?' Possible trade gap. Only closed bars are reconciled.':'')
+      '\nOne-way network latency unknown.'+(gap?' Sequence gap possible. Only closed bars are reconciled.':'')
+    const closed=confirmed.at(-1)?.t||0
     if(minutes>0&&state==='Connected'&&Date.now()>nextCheck&&end(end(closed,minutes),minutes)<=Date.now())refresh()
-  },WebSocket,globalThis,trade=>{
-    if(closed&&trade.t<end(closed,minutes))return
-    const t=bucket(trade.t,minutes)
-    if(minutes<0&&forming&&t>forming.t){
-      observed.push({...forming,partial:'observed'})
-      if(observed.length>720)observed.shift()
-      live.set(observed)
-    }
-    forming=aggregate(forming,trade,step,t)
-    live.update(forming)
-  },()=>{forming=null;if(minutes<0){observed=[];live.set([])}refresh()})
-
+  },WebSocket,globalThis,()=>{},refresh,trade=>pending.push(trade))
 }
 el('connect').onclick=connect
 el('disconnect').onclick=()=>disconnect()
 el('instrument').onchange=()=>disconnect()
-el('frame').onchange=()=>authorized?connect():save()
+el('frame').onchange=()=>switchView?switchView():save()
+for(const id of ['retain','tapeLimit','follow'])el(id).onchange=()=>{
+  remember(settings,{hours:hours(),limit:limit(),follow:el('follow').checked})
+  if(id==='follow'){if(el('follow').checked)scale.scrollToPosition(2,false);return}
+  if(cleanup)cleanup(false).catch(warn)
+  for(const symbol of ['BTC/USD','ETH/USD'])events(symbol,hours()?'trim':'clear',[],cutoff(),limit()).catch(warn)
+}
+el('clearTape').onclick=async()=>{
+  const symbol=el('instrument').value
+  if(!symbol||!confirm('Clear retained trades for '+symbol+'? New arrivals will still be collected while connected.'))return
+  try{if(cleanup)await cleanup(true);else await events(symbol,'clear');el('tapeInfo').textContent='Cleared '+symbol}catch(e){warn(e)}
+}
+if(hours())for(const symbol of ['BTC/USD','ETH/USD'])events(symbol,'trim',[],cutoff(),limit()).catch(warn)
 window.addEventListener('pagehide',()=>disconnect(false))
 window.addEventListener('pageshow',e=>{if(e.persisted&&authorized)connect()})
 window.addEventListener('offline',()=>disconnect(false))

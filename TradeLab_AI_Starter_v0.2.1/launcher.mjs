@@ -10,9 +10,9 @@ export async function start(port=8000){
     if(error.code!=='EADDRINUSE')throw error
     const res=await fetch('http://127.0.0.1:'+port+'/',{redirect:'error',signal:AbortSignal.timeout(2500)})
     // A running v0.3 loopback server can serve the upgraded files without a restart.
-    if(res.ok&&res.headers.get('x-tradelab')==='0.5.0')return null
+    if(res.ok&&res.headers.get('x-tradelab')==='0.6.0')return null
     const page=res.ok&&/text\/html/i.test(res.headers.get('content-type'))?await res.text():''
-    if(!page.includes('<title>TradeLab AI | Research prototype</title>')||!page.includes('assets/feed.mjs')||!page.includes('v0.5.0'))
+    if(!page.includes('<title>TradeLab AI | Research prototype</title>')||!page.includes('assets/feed.mjs')||!page.includes('v0.6.0'))
       throw Error('Port in use by another service. Free port 8000 and retry.')
     return null
   }

@@ -66,7 +66,7 @@ export function freshness(state,t,now){
   const age=now-t
   return age< -1000||age>30000?'Stale':age>5000?'Delayed':'Live'
 }
-export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=()=>{},recover=()=>{}){
+export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=()=>{},recover=()=>{},collect=()=>{}){
   key(symbol,60)
   let socket,timer,stopped=false,last,beat,attempt=0,state,gap=false,subscribed=false
   let timing,sent
@@ -112,7 +112,9 @@ export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=
           for(const x of m.data){
             const t=Date.parse(x?.timestamp), id=x?.trade_id
             if(x?.symbol!==symbol||!Number.isSafeInteger(id)||!Number.isFinite(t)||t>beat+(timing?.offset||0)+1000||
-              !Number.isFinite(x.price)||x.price<=0||last&&id<=last.id) continue
+              !Number.isFinite(x.price)||x.price<=0)continue
+            collect({id,t,quantity:x.qty,price:x.price})
+            if(last&&id<=last.id)continue
             if(last&&id>last.id+1){gap=true;recover()}
             last={id,t,price:x.price,received:beat,quantity:x.qty,snapshot:m.type==='snapshot'}
             if(!last.snapshot){attempt=0;onTrade(last)}

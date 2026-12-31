@@ -22,3 +22,9 @@
 - Derive confirmations only from complete UTC buckets of one dataset. Preserve venue, source interval, receipt provenance, included-row digest, profile and exposure history. Seconds are transient trade observations only.
 - Keep execution and risk changes covered by hand-calculated tests. Never treat OHLC event order, account compliance or derivatives specifications as known without evidence.
 - Run node --test tests/*.test.mjs and the Edge suite. Keep automated observations separate from user acceptance. Cache-first shell updates require a new cache name and a full tab restart.
+
+## Mission #004 maintenance
+- Read docs/CODEX_MISSION_004.md. Preserve the one-socket live view, opt-in bounded event storage, source-specific provenance, range restoration and stale response guards. Do not infer empty ticks across sequence gaps.
+- The Intelligence worker receives the first 80% only. Freeze inputs and record the attempted family before selection. Restrict selection to prior training trades, keep forward windows disjoint, log exposure and never promote exploratory metrics as significance or validation.
+- CME cash arithmetic is integer cents and quarter ticks on unadjusted dated contracts. Require authorized provider access and dated exchange sessions. Never pass spot or continuous-series bars into the contract engine.
+- Verify node --test tests/*.test.mjs and Edge offline update, cancellation, persistence without socket data and separate opt-in live probes. Retain local review checkpoints.

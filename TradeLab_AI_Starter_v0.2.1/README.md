@@ -1,4 +1,4 @@
-# TradeLab AI v0.5.0
+# TradeLab AI v0.6.0
 
 Static research PWA. No login, paid API, trained model, order routing or investment recommendations. The folder name retains the original release number.
 
@@ -29,9 +29,17 @@ The baseline is long-only with a 500,000-row cap, past-only indicator warmup, ne
 2. In Strategy Builder choose the matching symbol and primary bars. Each rule can use a complete higher timeframe derived from those bars. Combine conditions with AND / OR and nested groups. Review the rule guide. Configure session, weekday, stop, target, costs and execution model. Risk Manager edits this same draft.
 3. Preview 60 / 20 runs development and validation only. Full runs reveal the remaining 20% and log exposure. Review Backtesting, select the partition and select a trade to inspect its simulated markers, risk and exit. To revisit a stored chart, first load identical data and reselect the record. Historical conditions do not issue orders.
 4. Saved versions & JSON lets you save, edit a copy, export or import a draft. Running saves a new version automatically. JSON exports include assumptions and rules, not history, outcomes or exposure logs. Custom simulation uses exchange-sourced bars or the synthetic demo. CSV remains available for the original baselines.
-5. In Live Market choose 1m for one-minute Kraken data. Second intervals accumulate observed trades only during a connection. A missing trade interval is never filled. UTC, device time and Philippine display are available in the chart timezone menu.
+5. In Live Market choose 1m for one-minute Kraken data. Second intervals use the exchange snapshot and observed trades. A missing trade interval is never filled. UTC, device time and Philippine display are available in the chart timezone menu.
 
 See [timeframe matrix, execution assumptions and limitations](docs/CODEX_MISSION_003.md).
+
+## Intelligence and retained charts
+
+- In Live Market, use **Live history & view**. Switching intervals keeps the same Kraken socket. Disable Follow live to inspect earlier bars. The default retains events in memory only. For permitted personal research choose 1, 6 or 24 hours to enable IndexedDB. Select a 5,000, 20,000 or 50,000 event bound per pair. The first limit reached wins. Expired records are pruned on use rather than by a background service. Clear a selected tape with the cleanup button. Switching to memory only clears both persisted tapes. Confirmed candle deletion is separate.
+- Load history and configure a matching custom strategy. Intelligence → Run frozen draft. For a quick offline exercise load the synthetic demo, select Synthetic and Day in the custom editor and use the default research settings. Optionally compare a saved version with identical risk and execution assumptions. Adjust the training length for indicator warmup. The worker receives no final 20% bars. Inspect the original validation results, sequential tests, grid and scenario assumptions separately. Cancel stops the worker. An attempted grid remains in the log.
+- Experiment JSON contains private assumptions, outcomes and dataset fingerprints. Store it locally. Use the same included bars, saved version, seed and controls for reproduction. There is no automatic strategy replacement. To adopt a change, edit a copy and explicitly save a new version.
+- Risk Manager → CME contract reference provides a hypothetical calculator. No live CME or historical futures subscription is configured. Do not use spot, index or adjusted prices as executable futures contracts.
+- See [Mission #004](docs/CODEX_MISSION_004.md) for timing, methods, provider costs, limits and manual acceptance checks. Close all old app tabs after a release before reopening online to allow the new shell to activate.
 
 ## Privacy and hosting
 
@@ -41,6 +49,6 @@ For static hosting, stage only index.html, assets/, sw.js and manifest.webmanife
 
 ## Verify
 
-Run `node --test tests/*.test.mjs`. Optional browser suite requires Edge and Playwright Core (tested 1.56.1). Install it outside the app and set PW_CORE to its absolute package directory, then run `node tests/browser.cjs`. Set PROBE=1 only to include direct public BTC/USD requests to Bitstamp and Kraken. See [mission audit](docs/CODEX_MISSION_003.md), [roadmap](docs/ROADMAP.md), AGENTS.md and CHANGELOG.md.
+Run `node --test tests/*.test.mjs`. Optional browser suite requires Edge and Playwright Core (tested 1.56.1). Install it outside the app and set PW_CORE to its absolute package directory, then run `node tests/browser.cjs`. Set PROBE=1 only to include direct public BTC/USD requests to Bitstamp and Kraken. See [mission audit](docs/CODEX_MISSION_004.md), [roadmap](docs/ROADMAP.md), AGENTS.md and CHANGELOG.md.
 
 Charts use TradingView Lightweight Charts™ 5.0.9 under [Apache 2.0](assets/charts-LICENSE.txt). Keep the attribution links, copyright notice and license when hosting.

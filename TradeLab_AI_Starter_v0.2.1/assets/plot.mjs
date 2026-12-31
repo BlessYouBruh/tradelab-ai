@@ -14,13 +14,14 @@ export function plot(host){
   const volume=chart.addSeries(HistogramSeries,{priceScaleId:'volume',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false})
   volume.priceScale().applyOptions({scaleMargins:{top:.8,bottom:0}})
   let tail,hover
+  const partial=new Map()
   function describe(){
     const b=hover||tail
     legend.textContent=b?format(b.time)+' · O '+b.open+'  H '+b.high+'  L '+b.low+'  C '+b.close+'  V '+b.v.toLocaleString('en-US',{maximumFractionDigits:6})+(b.partial==='observed'?' · observed trades only':b.partial?' · forming (partial)':' · closed'):'No candles loaded'
   }
   chart.subscribeCrosshairMove(e=>{
     const b=e.seriesData.get(candles)
-    hover=b&&{...b,v:e.seriesData.get(volume)?.value??0,partial:b.partial||tail?.partial&&tail.time===b.time}
+    hover=b&&{...b,v:e.seriesData.get(volume)?.value??0,partial:partial.get(b.time)}
     describe()
   })
   zone.onchange=()=>{
@@ -37,15 +38,18 @@ export function plot(host){
   return {
     chart,candles,
     set(rows){
+      partial.clear()
+      for(const b of rows)if(b.partial)partial.set(b.t/1000,b.partial)
       candles.setData(rows.map(price))
       volume.setData(rows.map(size))
       tail=rows.length?price(rows.at(-1)):undefined
       hover=undefined
       describe()
     },
-    update(bar,partial=true){
+    update(bar,forming=true){
       if(!bar||tail&&bar.t/1000<tail.time)return
-      tail={...price(bar),partial}
+      tail={...price(bar),partial:forming}
+      partial.set(tail.time,forming)
       candles.update(tail)
       volume.update(size(bar))
       describe()

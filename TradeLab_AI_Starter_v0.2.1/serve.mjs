@@ -7,7 +7,7 @@ export function serve(prefix='/',worker=()=>null){
       const path=req.url.slice(prefix.length)||'index.html'
       if(!req.url.startsWith(prefix)||! /^(index\.html|sw\.js|manifest\.webmanifest|assets\/[\w.-]+)$/.test(path))throw Error()
       const bytes=(path==='sw.js'&&worker())||await readFile(new URL(path,import.meta.url))
-      res.writeHead(200,{'X-TradeLab':'0.5.0','Content-Type':types[path.split('.').pop()],'Cache-Control':'no-cache'})
+      res.writeHead(200,{'X-TradeLab':'0.6.0','Content-Type':types[path.split('.').pop()],'Cache-Control':'no-cache'})
       res.end(bytes)
     }catch{res.writeHead(404).end()}
   })

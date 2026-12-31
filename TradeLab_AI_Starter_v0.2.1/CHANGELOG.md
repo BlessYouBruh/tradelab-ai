@@ -1,4 +1,9 @@
 # Changelog
+## 0.6.0 — Mission #004
+- Preserved chart state across timeframe changes with a shared socket, opt-in IndexedDB retention, bounded trade reconstruction and per-view zoom.
+- Added Intelligence experiments, walk-forward testing, seeded scenarios, parameter grids, adverse executions, comparisons, diagnostic findings, exposure confirmations and JSON reports.
+- Added CME reference data, hypothetical risk calculator and exact-tick individual-contract simulator interfaces. No connected CME provider. Expanded synthetic and browser regressions.
+
 ## 0.5.0 — Mission #003
 - Added native minute intervals, derived complete bars, observed second charts and Philippine time display. Verified five years of Bitstamp BTC/USD four-hour and daily data.
 - Added declarative custom rules, IANA sessions, risk controls, long/short worker simulations, historical annotations, reports and local version and exposure records. Retained original engines and prop sandbox.

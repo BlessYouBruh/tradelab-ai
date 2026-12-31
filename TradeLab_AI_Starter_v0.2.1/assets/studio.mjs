@@ -1,3 +1,4 @@
+import {setupLab} from './lab.mjs'
 import {groups,leaf,metrics} from './rules.mjs'
 import {defaults,choices,validate} from './simulator.mjs'
 import {frames,label,end} from './frames.mjs'
@@ -139,14 +140,14 @@ async function store(name,method,arg){
 const id=()=>new Date().toISOString()+'-'+crypto.randomUUID()
 const safe=action=>async event=>{try{await action(event)}catch(e){message(e.message)}}
 async function lists(){
-  for(const [box,table] of [['versions','profiles'],['records','runs']]){
+  for(const [box,table] of [['versions','profiles'],['records','runs'],['compare','profiles']]){
     const select=el(box)
-    select.replaceChildren(new Option('Select saved '+(box==='versions'?'version':'simulation'),''))
+    select.replaceChildren(new Option(box==='compare'?'Draft alone':'Select saved '+(box==='versions'?'version':'simulation'),''))
     for(const key of (await store(table,'getAllKeys')).reverse())select.add(new Option(key.split('Z')[0]+' UTC · '+key.slice(61),key))
   }
 }
 async function version(p){
-  const record={id:id()+' '+p.name,app:'0.5.0',p:validate(p)}
+  const record={id:id()+' '+p.name,app:'0.6.0',p:validate(p)}
   await store('profiles','add',record)
   return record.id
 }
@@ -183,6 +184,9 @@ async function fingerprint(rows){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows.map(x=>[x.t,x.o,x.h,x.l,x.c,x.v]))))
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
 }
+el('run').addEventListener('click',e=>{
+  if(!confirm('This reveals the final 20%. Treat any previously inspected dates as exposed. Continue?'))e.stopImmediatePropagation()
+},true)
 el('run').addEventListener('click',()=>{
   const meta=identify()
   if(!lastResearch||!meta)return
@@ -200,6 +204,7 @@ async function run(reveal){
   meta.hash=await fingerprint(rows)
   const viewed=(await store('exposure','getAll')).some(x=>x.venue===meta.venue&&x.symbol===meta.symbol&&x.to>=data[b]?.t&&x.from<end(meta.to,meta.minutes))
   if(token!==revision)return
+  if(reveal&&!confirm((viewed?'Previously exposed dates overlap. Exploratory rerun only. ':'First recorded access here does not prove independence. ')+'Reveal the final 20% for '+profile+'?')){message('Final reveal cancelled');return}
   if(reveal)await store('exposure','add',{id:runId,venue:meta.venue,symbol:meta.symbol,from:data[b].t,to:end(meta.to,meta.minutes)-1})
   if(token!==revision)return
   message('Simulating closed bars in a worker…')
@@ -210,7 +215,7 @@ async function run(reveal){
     const result=event.data
     worker.terminate();worker=null
     if(result.error)throw Error(result.error)
-    const record={id:runId,app:'0.5.0',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
+    const record={id:runId,app:'0.6.0',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
     await store('runs','add',record)
     await lists()
     if(token!==revision)return
@@ -236,3 +241,4 @@ el('records').onchange=safe(async()=>{
 })
 render()
 lists().catch(()=>message('Private storage unavailable. Enable IndexedDB to save simulations.'))
+setupLab({identify,fingerprint,version,store,lists,draft:()=>structuredClone(draft),bars:()=>data})

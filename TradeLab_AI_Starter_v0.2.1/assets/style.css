@@ -31,3 +31,15 @@ details{margin:18px 0}summary{cursor:pointer;color:var(--accent)}#status,#quote{
 #paths{height:auto}
 #customStatus,#summaryRun{color:#a6cfff}
 @media(max-width:600px){.ruleGroup{padding:4px}.ruleRow>*{flex:1 1 80px}#studio .fields,#limits{grid-template-columns:1fr}}
+#follow{width:auto}
+#lab,#storageSettings{overflow-wrap:anywhere}
+#lab details,#storageSettings{margin:14px 0;border-top:1px solid var(--line);padding-top:12px}
+#lab progress{width:100%;accent-color:#58cdb4}
+#lab canvas{height:auto;display:block}
+#lab .tablewrap{max-height:410px;overflow:auto}
+#lab td,#lab th{padding:9px;text-align:left}
+#lab td.positive{background:#154438}#lab td.negative{background:#482638}
+#lab p{white-space:pre-line;line-height:1.55}
+#lab summary,#labStatus{color:#aacffe}
+#lab select,#lab label{min-width:0;max-width:100%}
+@media(max-width:600px){#lab .fields{grid-template-columns:1fr}}
