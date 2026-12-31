@@ -1,6 +1,14 @@
-# TradeLab AI v0.6.0
+# TradeLab AI v0.7.0
 
 Static research PWA. No login, paid API, trained model, order routing or investment recommendations. The folder name retains the original release number.
+
+## First visit
+
+Start in **Simple**. **Run a demo** uses synthetic prices to exercise the full research workflow offline. **Test my strategy** opens editable entry and exit rules. Choose the intended market, then **Analyze Strategy**. Confirm a provider download only if you have permission. Missing candles block the analysis. **Research** restores the latest saved result locally. **Test Suggested Improvements** compares two copies, and **Use this copy** asks before changing your draft. Discovery compares three fixed templates.
+
+**My Strategy → Calculate futures position size** uses hypothetical dated contracts and your dollar risk limit. **Prop Firm → Simulate challenge** uses the first strategy in your last guided report by default. Select another source explicitly. The generic rules are illustrative. Open **Live Market** to choose a separate Kraken market. **Connect & remember** allows recent trade backfill and future reconnections. Seconds use real trades only and history may be partial.
+
+Switch **Workspace** to **Advanced** for the detailed workflows below. See the [v0.7.0 report](docs/CODEX_MISSION_005.md) for defaults, limitations and review checks. Local site storage includes guided drafts, attempts, reports and challenge settings.
 
 ## Windows launcher
 
@@ -49,6 +57,6 @@ For static hosting, stage only index.html, assets/, sw.js and manifest.webmanife
 
 ## Verify
 
-Run `node --test tests/*.test.mjs`. Optional browser suite requires Edge and Playwright Core (tested 1.56.1). Install it outside the app and set PW_CORE to its absolute package directory, then run `node tests/browser.cjs`. Set PROBE=1 only to include direct public BTC/USD requests to Bitstamp and Kraken. See [mission audit](docs/CODEX_MISSION_004.md), [roadmap](docs/ROADMAP.md), AGENTS.md and CHANGELOG.md.
+Run `node --test tests/*.test.mjs`. Browser regression requires Edge and Playwright Core. Install it outside the app, set PW_CORE to its absolute package directory and run `node tests/browser.cjs`. Leave PROBE unset for fixtures. PROBE=1 requests public BTC/USD data from Bitstamp and Kraken. PROBE=kraken tests Kraken live and substitutes deterministic Bitstamp responses in the isolated test browser only. See the [mission report](docs/CODEX_MISSION_005.md) and [deferred beta checklist](docs/ROADMAP.md).
 
 Charts use TradingView Lightweight Charts™ 5.0.9 under [Apache 2.0](assets/charts-LICENSE.txt). Keep the attribution links, copyright notice and license when hosting.

@@ -1,4 +1,17 @@
 # TradeLab AI engineering instructions
+
+## Permanent verification workflow
+- Take responsibility for verification. Do not require the owner to benchmark each mission. Use targeted inspection and tests during development, then run the full automated suite and realistic beginner and Advanced browser workflows before signing off.
+- Include deterministic fixtures, hand-calculated boundaries, reproducible commands, version and offline update checks. Separate external probes from fixtures. Report failures, unverified behavior and dependencies concisely.
+- Maintain the single deferred beta checklist in docs/ROADMAP.md. Reserve manual checks for physical device or external account constraints. Historical mission checklists are archival.
+- Preserve existing edits and a local pre-change checkpoint. After verification commit the release locally, retain a named completion checkpoint and stop for review. No public deployment or push without authorization.
+- Keep UI, provider adapters, execution, account rules and research separable. Prefer free local functionality. Gate futures on authorized contract history and live signals on data integrity, independent validation and risk checks.
+
+## Mission #005 maintenance
+- Keep Simple as the default with plain language, six destinations and one-click synthetic research. Keep detailed settings in Advanced. Use the same validated simulation and research modules in both.
+- Read docs/CODEX_MISSION_005.md. Verify chart backfill against trade IDs, never infer second bars from OHLC. Preserve explicit consent, dataset fingerprints, versioned comparisons, excluded final dates and WAIT.
+- Cover both challenge adapters, unknown intrabar order, expiry boundaries, regression and responsive screens. User acceptance is separate from automation. Refresh the calendar from CME before extending supported dates.
+
 - Preserve working research engine and prior release behavior; small reviewed changes, explicit tests, changelog and known limitations.
 - Clean responsive dark navy UI: rounded panels, subdued colors, readable labels, no misleading sample results. Keep Overview simple and advanced details in dedicated views.
 - Free-first, browser-first, shareable static app where possible. Never require a paid account or send private data without explicit user consent. Public repositories must not contain strategies, trade logs, credentials, private market data, or API secrets. No secret tokens in frontend.

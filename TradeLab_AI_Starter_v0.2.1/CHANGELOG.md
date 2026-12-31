@@ -1,4 +1,9 @@
 # Changelog
+## 0.7.0 — Mission #005
+- Default Simple workspace with guided strategies, automatic history preparation, local research reports, bounded discovery and editable comparison copies. Advanced controls remain available.
+- Added partial Kraken recent trade backfill alongside streaming, configurable chart depth and per-market restoration.
+- Added dated futures sizing in dollars and generic historical challenges across guided, custom and original baseline strategies. See [testing and limitations](docs/CODEX_MISSION_005.md).
+
 ## 0.6.0 — Mission #004
 - Preserved chart state across timeframe changes with a shared socket, opt-in IndexedDB retention, bounded trade reconstruction and per-view zoom.
 - Added Intelligence experiments, walk-forward testing, seeded scenarios, parameter grids, adverse executions, comparisons, diagnostic findings, exposure confirmations and JSON reports.

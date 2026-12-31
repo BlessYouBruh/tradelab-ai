@@ -1,6 +1,6 @@
 // Outright equity index contracts only. All cash calculations use integer USD cents.
 export const products={NQ:20,ES:50,MNQ:2,MES:5}
-export const quarters={Z26:['2026-12-18','2026-12-14'],H27:['2027-03-19','2027-03-15'],M27:['2027-06-18','2027-06-14'],U27:['2027-09-17','2027-09-13'],Z27:['2027-12-17','2027-12-13']}
+export const quarters={Z26:['2026-12-18','2026-12-14'],H27:['2027-03-19','2027-03-15'],M27:['2027-06-18','2027-06-14'],U27:['2027-09-17','2027-09-13'],Z27:['2027-12-17','2027-12-13'],H28:['2028-03-17','2028-03-13'],M28:['2028-06-16','2028-06-12'],U28:['2028-09-15','2028-09-11'],Z28:['2028-12-15','2028-12-11']}
 export function contract(root,month){
   if(!Object.hasOwn(products,root)||!Object.hasOwn(quarters,month))throw Error('Unsupported contract')
   const [expiration,roll]=quarters[month]
@@ -70,10 +70,13 @@ export function registry(host){
   const pick=document.createElement('select'),note=document.createElement('p')
   pick.setAttribute('aria-label','CME contract month')
   for(const [m,[date]] of Object.entries(quarters))pick.add(new Option(m+' · expires '+date,m))
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})
+  const front=Object.keys(quarters).find(k=>quarters[k][1]>today)
+  pick.value=front||Object.keys(quarters).at(-1)
   host.append(pick,note)
   const draw=()=>{
     note.style.whiteSpace='pre-line'
-    note.textContent='Reference roll '+quarters[pick.value][1]+' · close and reopen separately\n'+Object.keys(products).map(root=>{
+    note.textContent=(pick.value===front?'Calendar front · ':today>=quarters[pick.value][0]?'Expired or expiry day · historical only · ':'Non-front · historical only · ')+'Reference roll '+quarters[pick.value][1]+' · close and reopen separately\n'+Object.keys(products).map(root=>{
       const c=contract(root,pick.value)
       return c.id+' · $'+c.multiplier+'/point · $'+(c.cents/100).toFixed(2)+'/tick'
     }).join('\n')

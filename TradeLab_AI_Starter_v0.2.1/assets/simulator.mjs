@@ -21,6 +21,7 @@ export function validate(p){
   if(!p.rules||typeof p.rules!=='object'||Array.isArray(p.rules)||!p.rules[groups[0]]&&!p.rules[groups[1]])throw Error('Add at least one entry')
   if(p.market==='Margin'&&p.multiplier!==1)throw Error('Margin quantities are base units. Use multiplier 1.')
   if(p.market==='Spot'&&(p.rules[groups[1]]||p.exposure>100||p.multiplier!==1))throw Error('Spot requires long only, ≤100% exposure and multiplier 1')
+  if(p.market==='Futures'&&p.symbol!=='Synthetic')throw Error('Futures research requires authorized dated contract data. Available market feeds are spot only.')
   if(['CFD','Futures'].includes(p.market)&&p.specified!==true)throw Error('Confirm the contract multiplier and lot increment first')
   if(p.rules[groups[1]]&&JSON.stringify(p.rules[groups[1]])===JSON.stringify(p.rules[groups[0]]))throw Error('Opposing entries are identical')
   for(const g of groups)if(p.rules[g])validateRules(p.rules[g],p.minutes)
@@ -115,6 +116,10 @@ export function simulate(rows,p,start,limit,signals,atr,stress={}){
         }else blocked++
       }
     }
+    const sample=stress.observe&&{
+      t,next,opening:equity(o,t),low:Math.min(equity(l,t),equity(h,t)),high:Math.max(equity(l,t),equity(h,t)),
+      qty:open.reduce((n,x)=>n+x.qty,0),opened:open.some(x=>x.entry===t),active:open.length>0,exits:trades.length
+    }
     for(const x of [...open]){
       const stop=x.dir===1?l<=x.stop:h>=x.stop
       const hit=x.dir===1?h>=x.target:l<=x.target
@@ -137,6 +142,8 @@ export function simulate(rows,p,start,limit,signals,atr,stress={}){
     dd=Math.max(dd,depth)
     gate(prior)
     curve.push(prior);draw.push(-100*depth)
+    if(sample&&stress.observe({...sample,eq:prior,balance:cash,flat:!open.length,
+      uncertain:trades.length>sample.exits,ambiguous:trades.slice(sample.exits).some(x=>x.ambiguous)},i))break
   }
   return {trades,curve,draw,blocked,halt,...statistics(trades,p.capital,prior,dd)}
 }

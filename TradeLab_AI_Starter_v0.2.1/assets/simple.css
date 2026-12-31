@@ -1,0 +1,60 @@
+.modeChoice,.chartDepth{display:flex;align-items:center;gap:10px;margin:0}
+.modeChoice select,.chartDepth select{width:auto;font-size:14px;font-weight:600;padding:8px 12px}
+.modeChoice{margin-left:auto}
+.chartDepth{justify-content:end;margin:10px 0}
+body:not(.simple) .guided,.simple #status,.simple .panel[data-page]:not(.guided):not(.shared):not([data-page=settings]),.simple .nav button:is([data-view=history],[data-view=intelligence],[data-view=risk],[data-view=journal]),.simple #researchState,.simple [data-go=risk]{display:none}
+.simple .head .tag,.simple .head p,.simple [data-page=settings] label[for=loadConfig],.simple #loadConfig{display:none}
+.simple main{max-width:1120px;padding:28px 30px}
+.simple .head{margin-bottom:20px}
+.simple .nav{border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.simple .nav button{background:transparent;border-color:transparent;font-size:14px}
+.simple .nav button[aria-pressed=true]{background:#203853;color:#c6e3ff}
+.simple .connection{color:#a1b6ce;overflow-wrap:anywhere}
+.hero,.quick button,.summaryGrid .panel{border:1px solid #2c4058;background:#121f31;border-radius:18px}
+.hero{display:grid;grid-template-columns:1.8fr 1fr;align-items:center;padding:36px;gap:30px;background:linear-gradient(120deg,#172d48,#122034 72%)}
+.eyebrow,.quick span{display:block;color:#90c9ff;font-size:11px;letter-spacing:.13em;font-weight:700}
+.hero h2{font-size:clamp(26px,3vw,38px);margin:12px 0;line-height:1.16;letter-spacing:-.03em}
+.hero p,.guided p,.shared p{color:#b3c4d9;overflow-wrap:anywhere}
+.hero aside{border-left:1px solid #354d68;padding:18px 0 18px 30px;overflow-wrap:anywhere}
+.hero aside strong{display:block;font-size:25px;margin-top:8px;color:#93d9c6}
+.hero aside span{color:#adbed1}
+.hero .actions{margin:22px 0 0}
+.hero .actions button,.guided .actions button{flex:0 1 auto;width:auto;min-width:145px}
+.guided button,.shared button{padding:12px 17px;font-size:14px}
+.guided button:not(.secondary):not(.quick button),.shared button:not(.secondary){background:#8fcaff;color:#09192a;border-color:#99cfff}
+.quick,.summaryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.quick button{text-align:left;color:#e7f1fd;position:relative;padding:20px 28px 20px 20px;line-height:1.5}
+.quick b{position:absolute;right:16px;top:18px;color:#80baff}
+.quick span{margin-bottom:10px}
+.quick button:hover,.quick button[aria-pressed=true]{border-color:#82bfff;background:#203752}
+.summaryGrid .panel{background:#101a29;padding:20px;border-radius:14px}
+.summaryGrid h3{margin:0 0 12px;color:#a7bcd5;font-size:13px}
+.summaryGrid p{font-size:14px}
+#homePrice{font-size:20px}
+.guided.panel,.shared{padding:26px;overflow-wrap:anywhere}
+.guided.panel h2,.shared h2{font-size:24px;letter-spacing:-.02em;margin-top:5px}
+.guided label,.shared label{font-size:13px;margin-top:9px}
+.guided input,.guided select,.shared input,.shared select{font-size:15px;padding:11px;margin:4px 0}
+.guided input[type=checkbox]{width:auto}
+.guided details,.shared details{padding:15px 0;border-top:1px solid #27364b}
+.guided summary,.shared summary{font-weight:600}
+#guideResults p,#survival p,#riskAnswer,#planData,#propMessage{white-space:pre-line}
+#workDone{width:100%;accent-color:#6cd5b4}
+#guideResults .metric strong{font-size:17px}
+#guideResults .metric span{font-size:13px}
+#guideResults .metric{padding:16px}
+#guideResults .alternative{padding:14px 0;border-top:1px solid var(--line)}
+#guideResults h3{margin-top:22px}
+.simple .panel,.simple label,.simple .fields>*{min-width:0}
+.simple footer{font-size:12px}
+@media(max-width:720px){
+.simple main{padding:14px}.hero,.quick,.summaryGrid,.guided .fields,.shared .fields{grid-template-columns:1fr}
+.hero{padding:21px;gap:16px}.hero aside{padding:14px 0 0;border-left:none;border-top:1px solid #354d68}
+.quick,.summaryGrid{gap:9px}.quick button{padding:14px}.quick span{margin-bottom:4px}.quick b{top:12px}
+.hero .actions button,.guided .actions button{flex:1 1 130px;min-width:0}
+.guided.panel,.shared{padding:16px}
+.simple .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.simple .nav button{padding:9px 1px;font-size:12px;min-width:0}
+.modeChoice{font-size:0;gap:0}.modeChoice select{padding:7px}
+.simple .head{gap:6px;margin-bottom:10px}
+}

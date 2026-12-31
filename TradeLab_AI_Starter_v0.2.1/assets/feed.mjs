@@ -1,3 +1,4 @@
+import {recent} from './preload.mjs'
 import {scope,merge,reconstruct,events} from './tape.mjs'
 import {frames,label,native,duration,bucket,end,roll,missing as gaps} from './frames.mjs'
 import {aggregate,monitor} from './market.mjs'
@@ -122,6 +123,12 @@ el('forget').onclick=async()=>{
 el('demo').addEventListener('click',reset,true)
 el('csv').addEventListener('change',reset,true)
 let session,switchView,cleanup
+const historyDepth=()=>+el('historyDepth').value||600
+try{el('historyDepth').value=localStorage.getItem('tradelab.depth')||'600'}catch{}
+el('historyDepth').onchange=()=>{
+  remember('tradelab.depth',historyDepth())
+  switchView?.()
+}
 const settings='tradelab.tape.v1'
 const historyCache=new Map()
 const scale=live.chart.timeScale()
@@ -164,6 +171,7 @@ function connect(){
   el('connect').disabled=true
   el('disconnect').disabled=false
   let tape=[],pending=[],minutes,key,request,confirmed=[],origin='',dirty=true,loading=false
+  let tradeLoad=false,lastFetch=0,tradeNote='Waiting for recent trades',firstPaint=true
   let nextCheck=0,lastTrim=0,offset=0,epoch=0,restore,revision=0
   function trim(){
     tape=merge(tape,[],limit(),hours()?cutoff():0)
@@ -187,7 +195,7 @@ function connect(){
     const last=confirmed.at(-1)
     const subset=last?tape.filter(t=>t.t>=end(last.t,minutes)):tape
     const {bars,empty,unseen,breaks}=reconstruct(subset,minutes,now)
-    const rows=confirmed.concat(bars)
+    const rows=confirmed.concat(bars).slice(-historyDepth())
     const view=restore||position()
     live.set(rows)
     if(rows.length){
@@ -195,17 +203,40 @@ function connect(){
         if(!el('follow').checked)scale.setVisibleRange(view.range)
         if(view.spacing)scale.applyOptions({barSpacing:view.spacing})
       }
+      if(firstPaint&&!restore&&rows.length>1)scale.setVisibleLogicalRange({from:rows.length-Math.min(110,Math.max(35,rows.length)),to:rows.length+2})
+      firstPaint=false
       if(el('follow').checked)scale.scrollToPosition(2,false)
       restore=null
     }
     el('coverage').textContent=minutes<0?
-      'Observed only · '+bars.length+' buckets · '+empty+' empty between consecutive IDs · '+unseen+' unobserved · '+breaks+' sequence breaks. Unbounded gaps unknown.':
+      tradeNote+' · '+rows.length+' buckets · '+empty+' empty between consecutive IDs · '+unseen+' unobserved · '+breaks+' sequence breaks. Unbounded gaps unknown.':
       origin+' · '+coverage(confirmed,duration(minutes))+(minutes===native('Kraken',minutes)?' · native':' · aggregated')+' · forming bars are partial'
     el('tapeInfo').textContent=tape.length+' unique events · ~'+(tape.length*.18).toFixed(1)+' KiB payload · '+(hours()?'local retention up to '+hours()+' h':'memory only')+' · last '+(tape.length?iso(tape.at(-1).t):'—')
     dirty=false
   }
+  async function preload(){
+    if(tradeLoad||signal.aborted||Date.now()-lastFetch<15000)return
+    const token=epoch
+    tradeLoad=true
+    tradeNote='Loading recent trades…'
+    dirty=true
+    try{
+      const trades=await recent(symbol,signal)
+      if(signal.aborted||token!==epoch)return
+      pending.push(...trades)
+      flush()
+      tradeNote='Kraken · '+trades.length+' recent trades · partial history'
+    }catch(e){
+      if(!signal.aborted)tradeNote='Partial observations only · '+e.message
+    }finally{
+      tradeLoad=false
+      lastFetch=Date.now()
+      if(!signal.aborted)drawTape()
+    }
+  }
   async function refresh(){
-    if(minutes<0||loading||signal.aborted)return
+    if(minutes<0)return preload()
+    if(loading||signal.aborted)return
     loading=true
     const current=revision,frame=minutes,controller=request=new AbortController()
     const cfg={venue:'Kraken',symbol,minutes:native('Kraken',frame)}
@@ -239,13 +270,14 @@ function connect(){
     restore=recall('view.'+key)
     live.set([])
     scale.resetTimeScale()
+    firstPaint=true
     confirmed=historyCache.get(key)||[]
     origin='Cached history'
     flush();drawTape();refresh();save()
   }
   cleanup=async clear=>{
-    const token=++epoch
-    if(clear){tape=[];pending=[]}
+    const token=clear?++epoch:epoch
+    if(clear){tape=[];pending=[];tradeNote='Cleared · new observations only'}
     if(clear||!hours())await events(symbol,'clear')
     else{
       const saved=await events(symbol,'read',[],cutoff(),limit())
@@ -257,6 +289,7 @@ function connect(){
     trim();drawTape()
   }
   switchView()
+  preload()
   if(hours())cleanup(false).catch(warn)
   stop=monitor(symbol,({state,status,last,gap,timing})=>{
     offset=timing?.offset||0
@@ -271,7 +304,7 @@ function connect(){
       '\nOne-way network latency unknown.'+(gap?' Sequence gap possible. Only closed bars are reconciled.':'')
     const closed=confirmed.at(-1)?.t||0
     if(minutes>0&&state==='Connected'&&Date.now()>nextCheck&&end(end(closed,minutes),minutes)<=Date.now())refresh()
-  },WebSocket,globalThis,()=>{},refresh,trade=>pending.push(trade))
+  },WebSocket,globalThis,()=>{},()=>{refresh();if(minutes>0)preload()},trade=>pending.push(trade))
 }
 el('connect').onclick=connect
 el('disconnect').onclick=()=>disconnect()
