@@ -1,6 +1,12 @@
-# TradeLab AI v0.10.0
+# TradeLab AI v0.11.0-beta
 
 Static research PWA. No login, paid API, trained model, order routing or investment recommendations. The folder name retains the original release number.
+
+## Local release candidate
+
+The hosted package runs synthetic research and paper exercises. Live connections and provider retrieval are disabled pending permissions. The provider instructions below apply only to authorized local use. Guide & settings includes Toronto display time, backups, wealth scenarios, Data Source Manager and private diagnostics. Use separate browser profiles.
+
+Read the [beta guide](docs/BETA_USER_GUIDE.md), [privacy review](docs/PRIVACY.md), [audit](docs/REQUIREMENTS_MATRIX.md) and [release report](docs/CODEX_MISSION_009.md).
 
 ## First visit
 
@@ -78,7 +84,7 @@ See [timeframe matrix, execution assumptions and limitations](docs/CODEX_MISSION
 
 Separate browser profiles or devices have independent settings and caches. Users sharing an origin and browser profile share unencrypted storage, even under different paths. Market preferences are saved automatically. Compatible v0.3 snapshots migrate to IndexedDB. Baseline settings persist on Save and baseline results stay in memory. Custom profiles, simulations and holdout access logs persist in IndexedDB. Deleting candles does not erase those records. Clearing site storage erases the exposure log and cannot make viewed dates independent. Downloads and exports remain local. Clear site data on shared devices. The host sees normal site requests and the selected provider sees requested markets and network metadata. No telemetry.
 
-For static hosting, stage only index.html, assets/, sw.js and manifest.webmanifest together at the publishing root. Use a dedicated HTTPS origin with JavaScript MIME for .mjs, relative paths and service workers. For GitHub Pages use a publishing branch containing that staged tree, select that branch and root in Settings → Pages and verify the assigned subpath, cache update and feeds. Review hosting and market rights first. No publication performed.
+Use [deployment and rollback instructions](docs/DEPLOYMENT.md). Package with node package-site.mjs and run node tests/site.cjs. Publish only after explicit approval using the manual workflow.
 
 ## Verify
 

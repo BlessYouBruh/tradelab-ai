@@ -1,4 +1,9 @@
 # Changelog
+## 0.11.0-beta — Mission #009
+- Added Toronto display time, chart spacing adjustments, calendar and annual tables, onboarding, wealth scenarios and a Data Source Manager.
+- Added private backup preview, merge, reset safeguards and redacted diagnostics. Fixed control collisions and preserved the independent research and paper engines.
+- Prepared a manual HTTPS package with hosted feed restrictions, verified offline assets and a deferred update notice. No publication. See [Mission #009](docs/CODEX_MISSION_009.md).
+
 ## 0.10.0 — Mission #008
 - Added local exploratory paper accounts, prospective confirmed-candle decisions, next-trade fills, generic account protection, frozen health comparisons and a synthetic MES exercise.
 - Added chart markers, position levels, filtered journal exports, opt-in alerts, restart review and duplicate guards. No broker connectivity or live certification. See [Mission #008](docs/CODEX_MISSION_008.md).

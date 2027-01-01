@@ -1,0 +1,53 @@
+name: TradeLab beta publication
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Authorize publication by typing v0.11.0-beta"
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: tradelab-pages
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: TradeLab_AI_Starter_v0.2.1
+    steps:
+      - name: Check manual authorization and release branch
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main && test "$RELEASE" = v0.11.0-beta || {
+            echo "::error::Select main and confirm the exact release version"
+            exit 1
+          }
+        working-directory: .
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.mjs
+      - run: node package-site.mjs
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: TradeLab_AI_Starter_v0.2.1/public-beta
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5.0.1
+        id: pages

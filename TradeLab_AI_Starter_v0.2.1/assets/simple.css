@@ -90,3 +90,13 @@ body:not(.simple) .guided,.simple #status,.simple .panel[data-page]:not(.guided)
 .modeChoice{font-size:0;gap:0}.modeChoice select{padding:7px}
 .simple .head{gap:6px;margin-bottom:10px}
 }
+
+.betaBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px;font-size:.84rem;color:#aec1d9}
+.betaBar select{width:auto;max-width:100%}
+.betaBar span{flex:1 1 260px}
+#betaTools{margin-bottom:18px;overflow-wrap:anywhere}
+#betaTools details{border-bottom:1px solid #2c4058;padding:10px 0}
+#betaTools summary{cursor:pointer;color:#8ae1d4;font-weight:600}
+#betaTools pre{white-space:pre-wrap}
+#betaTools a{color:#8ae1d4}
+@media(max-width:520px){.betaBar>*{max-width:100%}.betaBar button,.betaBar select{flex:1 1 140px}}

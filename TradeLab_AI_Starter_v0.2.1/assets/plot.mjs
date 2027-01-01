@@ -1,13 +1,14 @@
+import {stamp,bindZone} from './clock.mjs'
 import {createChart,CandlestickSeries,HistogramSeries} from './charts.mjs'
 const up='#45d5b0',down='#ff7888'
 export function plot(host){
   const box=host.querySelector('.plot'),legend=host.querySelector('output')
   const zone=host.querySelector('select')
-  zone.add(new Option('Philippines','Asia/Manila'))
-  const format=t=>new Date(t*1000).toLocaleString('en-GB',{timeZone:zone.value||undefined,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+  const format=t=>stamp(t*1000)
+  const tick=t=>format(t).slice(5,19)
   const chart=createChart(box,{autoSize:true,layout:{background:{color:'#0f1928'},textColor:'#adc0d6',attributionLogo:false},
     grid:{vertLines:{color:'#1a283a'},horzLines:{color:'#1a283a'}},
-    timeScale:{timeVisible:true,secondsVisible:true,tickMarkFormatter:format,tickMarkMaxCharacterLength:18},
+    timeScale:{timeVisible:true,secondsVisible:true,barSpacing:8,rightOffset:2,tickMarkFormatter:tick,tickMarkMaxCharacterLength:15},
     localization:{timeFormatter:format}})
   const candles=chart.addSeries(CandlestickSeries,{upColor:up,downColor:down,wickUpColor:up,wickDownColor:down,borderVisible:false})
   candles.priceScale().applyOptions({scaleMargins:{top:.09,bottom:.26}})
@@ -24,10 +25,10 @@ export function plot(host){
     hover=b&&{...b,v:e.seriesData.get(volume)?.value??0,partial:partial.get(b.time)}
     describe()
   })
-  zone.onchange=()=>{
-    chart.applyOptions({localization:{timeFormatter:t=>format(t)},timeScale:{tickMarkFormatter:t=>format(t)}})
+  bindZone(zone,()=>{
+    chart.applyOptions({localization:{timeFormatter:t=>format(t)},timeScale:{tickMarkFormatter:t=>tick(t)}})
     describe()
-  }
+  })
   host.querySelector('.expand').onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen()
     else await host.requestFullscreen()

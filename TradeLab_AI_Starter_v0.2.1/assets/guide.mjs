@@ -1,3 +1,5 @@
+import {hosted} from './policy.mjs'
+import {stamp,dayKey} from './clock.mjs'
 import {setupPaper} from './paper-ui.mjs'
 import {setupHealth} from './health-ui.mjs'
 import {home} from './simple-ui.mjs'
@@ -13,7 +15,7 @@ const el=id=>document.getElementById(id)
 const say=(id,text)=>el(id).textContent=text
 const val=k=>el(k).value
 const num=k=>val(k)===''?NaN:Number(val(k))
-const date=t=>new Date(t).toISOString().slice(0,10)
+const date=stamp
 const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const get=k=>{try{return JSON.parse(localStorage.getItem('guide.'+k))}catch{return null}}
 function save(k,v){try{localStorage.setItem('guide.'+k,JSON.stringify(v))}catch{say('guideFeedback','Browser preferences unavailable.')}}
@@ -47,7 +49,7 @@ market()
 let path='mine',latest,prepared,task,revision=0
 const inputs=['guideName','guideSource','guideFrame','lookback','buyRule','sellRule','guideSize','guideCapital','guideStop','guideReward','guideCooldown']
 function capture(ids){return Object.fromEntries(ids.map(k=>[k,val(k)]))}
-function restore(values){for(const [key,value] of Object.entries(values||{}))if(el(key))el(key).value=value}
+function restore(values,allowed=inputs){for(const [key,value] of Object.entries(values||{}))if(allowed.includes(key)&&(typeof value==='string'||Number.isFinite(value)))el(key).value=value}
 function config(){
   const [venue,symbol='Synthetic']=val('guideSource').split(' ')
   return {venue,symbol,name:val('guideName'),minutes:num('guideFrame'),entry:val('buyRule'),exit:val('sellRule'),period:num('lookback'),
@@ -58,6 +60,7 @@ function estimate(){
   if(demo)el('guideFrame').value='1440'
   el('guideFrame').disabled=demo
   const g=config()
+  if(hosted&&!demo){say('planData','Saved market unavailable here. Choose Synthetic demo explicitly for a new study.');return}
   const count=g.venue==='Kraken'?719:g.minutes===60?8760:g.minutes===240?10956:1826
   say('planData',demo?'Synthetic example · 1,826 generated daily candles. No market claims.':
     g.venue+' · '+g.symbol+' · up to '+count.toLocaleString()+' recent candles (~'+(count*180/1048576).toFixed(2)+' MiB). Analyze Strategy requests missing data directly from '+g.venue+' and saves it in this browser. Use only where permitted.')
@@ -82,7 +85,7 @@ for(const b of el('templateChoices').children)b.onclick=()=>template(b.textConte
 for(const key of inputs)el(key).oninput=estimate
 restore(get('draft'));estimate();setPath('mine')
 el('begin').onclick=()=>{setPath('mine');showView('strategy')}
-el('patterns').onclick=()=>{setPath('discover');showView('strategy')}
+el('discoverGuide').onclick=()=>{setPath('discover');showView('strategy')}
 const db=new Promise((ok,fail)=>{
   const req=indexedDB.open('tradelab.guided',3)
   req.onupgradeneeded=()=>{for(const key of ['versions','attempts','reports','searches','outcomes','health'])if(!req.result.objectStoreNames.contains(key))req.result.createObjectStore(key,{keyPath:'id'})}
@@ -133,6 +136,7 @@ async function prepare(g,signal,progress,existing){
   let rows
   if(g.symbol==='Synthetic')rows=syntheticFixture().filter(b=>!g.periodRange||b.t>=first&&b.t<=last)
   else{
+    if(hosted)throw Error('Hosted demo only. Choose Synthetic demo to run a new study.')
     rows=await read(source,first,last)
     const needed=(last-first)/(g.minutes*60000)+1
     if(rows.length!==needed){
@@ -180,6 +184,12 @@ async function execute(input,signal,progress){
 function fieldsFor(g){
   return {guideSource:g.symbol==='Synthetic'?'Synthetic':g.venue+' '+g.symbol,guideFrame:g.minutes,guideName:g.name,lookback:g.period,buyRule:g.entry,sellRule:g.exit,guideSize:g.size,guideCapital:g.capital,guideStop:g.stop,guideReward:g.reward,guideCooldown:g.cooldown||0}
 }
+function showCoverage(entry){
+  const {meta,plans}=entry
+  say('homeData',coverage(meta))
+  say('researchNote',plans[0].name+' · '+coverage(meta)+'\n'+(meta.symbol==='Synthetic'?'Synthetic exercise only. ':'')+'Exploratory. Final 20% excluded.'+(entry.exposed?' These dates overlap previously viewed final results.':''))
+}
+window.addEventListener('displayzone',()=>{if(latest&&!task)showCoverage(latest)})
 function report(entry){
   if(val('propSource')==='guide'&&latest?.id!==entry.id){
     el('survival').replaceChildren()
@@ -198,7 +208,7 @@ function report(entry){
   say('homeData',coverage(meta))
   say('homeRisk',money(plans[0].capital)+' simulated · '+plans[0].size+'% intended risk per trade')
   say('nextStep',state==='Insufficient data'?'Collect more observations before changing the strategy.':'Read the evidence in Research before testing a change.')
-  say('researchNote',plans[0].name+' · '+coverage(meta)+'\n'+(meta.symbol==='Synthetic'?'Synthetic exercise only. ':'')+'Exploratory. Final 20% excluded.'+(entry.exposed?' These dates overlap previously viewed final results.':''))
+  showCoverage(entry)
   const stats=node(root,'div','');stats.className='metrics'
   for(const [k,v] of [['Validation return',original.validation.ret.toFixed(2)+'%'],['Forward trades',original.stats.n],['Worst forward decline',original.stats.dd.toFixed(1)+'%'],['Validation costs',money(original.validation.cost)]]){
     const box=node(stats,'div','');box.className='metric';node(box,'span',k);node(box,'strong',v)
@@ -265,7 +275,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.10.0'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.11.0-beta'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)
@@ -299,7 +309,7 @@ menu('guideHistory','reports').then(keys=>{if(keys.length)return reopen(keys[0])
 showBusy(false)
 
 const challengeFields=[...el('challengePanel').querySelectorAll('input,select')].map(x=>x.id)
-restore(get('challenge'))
+restore(get('challenge'),challengeFields)
 el('challengePanel').oninput=()=>{
   save('challenge',capture(challengeFields))
   if(task?.prop)cancel()
@@ -368,7 +378,7 @@ el('simulateChallenge').onclick=async()=>{
     node(root,'p','Total hypothetical fees '+money(c.fee*runs.length)+'. Conditional payout '+money(c.payout*c.split/100*passed.length)+' if every pass earned the assumed eligible funded profit.')
     const details=node(root,'details','')
     node(details,'summary','Review '+runs.length+' starts and breach reasons')
-    for(const r of runs)node(details,'p',date(r.start)+' UTC · phase '+r.phase+' · '+r.state+' · '+r.reason+' · drawdown '+r.draw.toFixed(2)+'%'+(r.elapsed==null?'':' · '+r.elapsed.toFixed(1)+' days'))
+    for(const r of runs)node(details,'p',date(r.start)+' · phase '+r.phase+' · '+r.state+' · '+r.reason+' · drawdown '+r.draw.toFixed(2)+'%'+(r.elapsed==null?'':' · '+r.elapsed.toFixed(1)+' days'))
   }catch(e){if(!control.signal.aborted)say('propMessage',e.message)}
   finally{if(task===control){task=null;showBusy(false)}}
 }

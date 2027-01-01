@@ -1,9 +1,10 @@
+import {stamp,dayKey} from './clock.mjs'
 import {createSeriesMarkers,LineSeries} from './charts.mjs'
 import {plot} from './plot.mjs'
 import {label} from './frames.mjs'
 const el=id=>document.getElementById(id)
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:6}):'—'
-const utc=t=>new Date(t).toISOString().slice(0,19)+' UTC'
+const utc=stamp
 const show=(id,text)=>el(id).textContent=text
 const periods=['Development','Validation','Final']
 let graph

@@ -1,3 +1,4 @@
+import {requireAccess} from './policy.mjs'
 // Public Kraken spot adapters. UTC milliseconds inside the application.
 const pairs = {'BTC/USD':'XXBTZUSD','ETH/USD':'XETHZUSD'}
 export function key(symbol, minutes) {
@@ -33,6 +34,7 @@ export function cached(storage,symbol,minutes){
 }
 let nextRequest=0
 export async function history(symbol,minutes,signal,progress,request=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms)),since){
+  requireAccess()
   key(symbol,minutes)
   for(let i=0;i<3;i++){
     progress(i+1)
@@ -45,7 +47,7 @@ export async function history(symbol,minutes,signal,progress,request=fetch,sleep
     let response,payload
     try{
       response=await request('https://api.kraken.com/0/public/OHLC?pair='+pairs[symbol] + '&interval='+minutes+(since?'&since='+since/1000:''),
-        {signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+        {signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
       if(response.ok) payload=await response.json()
     }catch(e){signal.throwIfAborted()}
     const limited=response?.status===429||/rate limit|throttled/i.test(payload?.error?.join(' '))
@@ -67,6 +69,7 @@ export function freshness(state,t,now){
   return age< -1000||age>30000?'Stale':age>5000?'Delayed':'Live'
 }
 export function monitor(symbol,render,Socket=WebSocket,clock=globalThis,onTrade=()=>{},recover=()=>{},collect=()=>{}){
+  requireAccess()
   key(symbol,60)
   let socket,timer,stopped=false,last,beat,attempt=0,state,gap=false,subscribed=false
   let timing,sent

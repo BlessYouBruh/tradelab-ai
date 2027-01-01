@@ -4,6 +4,8 @@ Each mission ends with automated regression and browser evidence, a concise repo
 
 ## Deferred beta checklist
 
+- [ ] After approved publication, verify the actual HTTPS origin, install prompt and upgrade on Windows, Android and iPhone/iPad. Have the Toronto testers confirm time labels, usability and private backup recovery in separate profiles. Never share real records for troubleshooting.
+
 - [ ] On the intended device, check background throttling, page restoration, sound policy and interrupted open positions with a virtual account only. Compare any later authorized feed against its terminal. No broker orders.
 
 - [ ] On the intended desktop and phone, check installation, offline reopening, touch chart controls, update and local data persistence under actual device storage policies.
@@ -22,5 +24,5 @@ Scope can be revised or inserted by request. Each mission needs regression tests
 6. **#006 Automatic pattern discovery and strategy optimization** — v0.8.0 implemented for local review. See [Mission #006](CODEX_MISSION_006.md) for the bounded library, comparisons, safeguards and benchmarks. Independent replication and provider-specific validation remain open.
 7. **#007 Strategy decay and market regime detection** — v0.9.0 submitted for local review. See [Mission #007](CODEX_MISSION_007.md) for historical monitoring, synthetic false alarms and confirmed live conditions. Prospective calibration and trader acceptance remain open.
 8. **#008 Live decision assistant and paper trading** — v0.10.0 implemented for local review. See [Mission #008](CODEX_MISSION_008.md) for the single active simulation, frozen versions, forward-only observations, interruption policy and limitations. Real-money guidance remains WAIT.
-9. **#009 Shareable website deployment and installation** — verify static host and provider licensing, independent profiles, optional encrypted backup/restore, accessible layouts and rollback. If continuous monitoring is authorized, evaluate a personal always-on worker with server-side secrets, scoped authenticated access and rate quotas. Check free-tier sleep and licensing before promising uptime.
-10. **#010 Final quality assurance and beta release** — independent replication, fresh holdouts, execution and data audit, browser/device matrix, privacy review, disaster recovery and beta signoff.
+9. **#009 Shareable web preparation** — v0.11.0-beta prepared locally. See [Mission 009](CODEX_MISSION_009.md) and the [requirements audit](REQUIREMENTS_MATRIX.md). Hosted provider rights, publication and device acceptance remain open.
+10. **#010 Final quality assurance and beta release** — independent replication, fresh holdouts, execution and data audit, browser/device matrix, privacy review, disaster recovery and beta signoff. Verify origin isolation, host permissions and rollback before inviting users. Continue numbered improvements after beta based on feedback.

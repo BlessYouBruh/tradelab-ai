@@ -1,3 +1,4 @@
+import {stamp,dayKey} from './clock.mjs'
 import {defaults,validateSettings} from './health.mjs'
 import {label,end} from './frames.mjs'
 const dashboard=`<section class="panel healthHome"><span class="eyebrow">STRATEGY HEALTH</span>
@@ -6,7 +7,7 @@ const dashboard=`<section class="panel healthHome"><span class="eyebrow">STRATEG
 const panel=`<section class="shared panel" id="healthPanel" data-page="research" hidden>
 <span class="eyebrow">STRATEGY HEALTH</span><h2 id="healthState">Not evaluated</h2>
 <p id="reviewSource">Choose a completed guided report first.</p>
-<p>Freeze development results and replay the later validation period. The last 20% stays excluded. No forward paper trades or background monitoring.</p>
+<p>Freeze development results and replay the later validation period. The last 20% stays excluded. This review uses historical results. See Paper trading for forward observations.</p>
 <details class="searchAdvanced"><summary>Monitoring settings</summary>
 <div class="fields">
 <label>Window type<select id="hUnit"><option>Trades</option><option>Days</option></select></label>
@@ -28,7 +29,7 @@ const panel=`<section class="shared panel" id="healthPanel" data-page="research"
 <div class="actions"><button id="healthExport" class="secondary">Export review JSON</button><button id="healthDelete" class="secondary">Delete review</button></div></div></section>`
 const fmt=x=>Number.isFinite(x)?x.toFixed(2):'—'
 const usd=x=>x==null?'unavailable':'$'+fmt(x)
-const date=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')
+const date=stamp
 const actions=['Run a historical review.','Collect more closed trades before drawing conclusions.','Keep the rule frozen and collect fresh observations. Stable does not mean profitable.','Review costs and market changes. Wait for another complete window.','Stop relying on the old results. Investigate the repeated decline.','Keep this strategy suspended pending a separate review.','Keep this version out of use until independently revalidated.']
 function table(parent,rows,node){
   const wrap=node(parent,'div','');wrap.className='tablewrap'
@@ -85,6 +86,7 @@ export function setupHealth({el,val,num,say,node,api,prepare,execute,currentProf
   el('mode').addEventListener('change',source)
   window.addEventListener('guidedchange',source)
   document.addEventListener('click',e=>{if(e.target.closest('[data-view=research]'))source()})
+  window.addEventListener('displayzone',()=>{if(selected&&!active)show(selected)})
   function show(entry){
     selected=entry
     market()
@@ -101,14 +103,14 @@ export function setupHealth({el,val,num,say,node,api,prepare,execute,currentProf
     const comparison='Average per trade · earlier '+usd(r.baseline.avg)+' ('+r.baseline.n+' trades), recent '+usd(r.current.avg)+' ('+r.current.n+' trades).'
     const change=r.level===1?'Too few trades or no complete review window':r.decision.reason
     say('healthSummary',p.name+' · '+r.status)
-    say('healthBrief',comparison+' '+change+'. '+actions[r.level]+' Historical through '+date(r.finish)+' UTC.')
+    say('healthBrief',comparison+' '+change+'. '+actions[r.level]+' Historical through '+date(r.finish)+'.')
     say('healthState',r.status)
     node(out,'h3',title)
-    node(out,'p','Frozen development · '+date(meta.from)+' to '+date(r.start)+' UTC. Historical validation · '+date(r.start)+' to '+date(r.finish)+' UTC. '+(meta.symbol==='Synthetic'?'Synthetic exercise only. ':'Historical snapshot only. ')+(entry.exposed?'Previously revealed dates overlap. ':'')+'Reviewed '+date(entry.at)+' UTC.')
+    node(out,'p','Frozen development · '+date(meta.from)+' to '+date(r.start)+'. Historical validation · '+date(r.start)+' to '+date(r.finish)+'. '+(meta.symbol==='Synthetic'?'Synthetic exercise only. ':'Historical snapshot only. ')+(entry.exposed?'Previously revealed dates overlap. ':'')+'Reviewed '+date(entry.at)+'.')
     node(out,'p',comparison+' Window · '+config.width+' '+config.unit.toLowerCase()+', minimum '+config.min+' trades.')
     node(out,'p','At the last included close · '+r.condition.labels.join(' · ')+'.')
     node(out,'p',change+'. '+actions[r.level])
-    if(r.decision.test)node(out,'p','Last complete check · '+date(r.decision.to)+' UTC · '+r.decision.recent.n+' trades. '+r.decision.test.worse+' of '+r.decision.test.n+' non-tied blocks performed worse than their paired reference blocks.')
+    if(r.decision.test)node(out,'p','Last complete check · '+date(r.decision.to)+' · '+r.decision.recent.n+' trades. '+r.decision.test.worse+' of '+r.decision.test.n+' non-tied blocks performed worse than their paired reference blocks.')
     for(const warning of r.notes)node(out,'p',warning)
     node(out,'p','These differences cannot establish the cause. No live orders or approval.')
     say('healthIdeas',(r.current.fee>r.baseline.fee?'Costs rose. Test waiting longer between trades. ':'Compare a slower trend filter with the original rule. ')+(r.notes.some(x=>x.includes('Nearby'))?'Check whether a closer stop changes the outcome. ':'Investigate skipping unusually large candles. ')+'The comparison uses these same dates. Any revision needs separate validation.')
@@ -123,7 +125,7 @@ export function setupHealth({el,val,num,say,node,api,prepare,execute,currentProf
     node(stats,'h3','Review history')
     node(stats,'p','Only completed non-overlapping windows can trigger warnings. Two consecutive declines with statistical support indicate deterioration. Three suspend the strategy pending review. Repeated analysis of the same history is exploratory.')
     const events=node(stats,'div','');events.className='healthEvents'
-    for(const x of r.events.slice(-100).reverse())node(events,'p',date(x.to)+' UTC · '+x.status+' · '+x.recent.n+' trades · '+x.reason+(x.test?' · '+x.test.worse+'/'+x.test.n+' blocks lower, one-sided p '+x.test.p.toPrecision(3)+', limit '+x.test.limit.toPrecision(3):''))
+    for(const x of r.events.slice(-100).reverse())node(events,'p',date(x.to)+' · '+x.status+' · '+x.recent.n+' trades · '+x.reason+(x.test?' · '+x.test.worse+'/'+x.test.n+' blocks lower, one-sided p '+x.test.p.toPrecision(3)+', limit '+x.test.limit.toPrecision(3):''))
     if(r.events.length>100)node(stats,'p','Latest 100 shown. Export includes all review windows.')
     const advanced=node(stats,'div','');advanced.className='searchAdvanced'
     table(advanced,[['Market mix','Development','Validation'],...r.shift.map(x=>[x.key,fmt(100*x.before)+'%',fmt(100*x.after)+'%'])],node)
@@ -170,7 +172,7 @@ export function setupHealth({el,val,num,say,node,api,prepare,execute,currentProf
       const meta=guided?structuredClone(report?.meta):api.identify()
       if(!p||!meta||meta.count<300||meta.count>50000||p.symbol!==meta.symbol||p.minutes!==meta.minutes)throw Error('Analyze a strategy or load 300–50,000 matching bars in Advanced.')
       if(!guided)meta.hash=await api.fingerprint(api.bars().slice(0,Math.floor(meta.count*.8)))
-      const entry={guided,meta,p,config,profile,app:'0.10.0',at:Date.now()}
+      const entry={guided,meta,p,config,profile,app:'0.11.0-beta',at:Date.now()}
       const {rows,holdout}=await load(entry,signal)
       const keys=(await log('health','getAllKeys')).filter(k=>k.includes(meta.hash))
       // Allocate a summable share across reviews of the same included candles.

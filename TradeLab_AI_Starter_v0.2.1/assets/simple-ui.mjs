@@ -9,7 +9,7 @@ export const home=`
 <aside><span>Research verdict</span><strong id="homeVerdict">Not evaluated</strong><p id="homeStrategy">No strategy tested yet</p></aside>
 </div>
 <div class="quick">
-<button id="patterns"><span>01 / EXPLORE</span>Discover potential strategies <b>↗</b></button>
+<button id="discoverGuide"><span>01 / EXPLORE</span>Discover potential strategies <b>↗</b></button>
 <button data-go="prop"><span>02 / EVALUATE</span>Simulate a prop-firm challenge <b>↗</b></button>
 <button data-go="live"><span>03 / OBSERVE</span>Watch the live market <b>↗</b></button>
 </div>

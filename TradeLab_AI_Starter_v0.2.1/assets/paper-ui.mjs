@@ -1,3 +1,5 @@
+import {hosted} from './policy.mjs'
+import {stamp,dayKey} from './clock.mjs'
 import {create,example,start,stop,interrupt,requestExit,decide,tick,demoStep,csv,shouldAlert,switchInterval,gates} from './paper.mjs'
 import {loadAccounts,persist} from './paper-store.mjs'
 import {paperFeed} from './feed.mjs'
@@ -38,11 +40,11 @@ const markup=`<section class="shared panel" data-page="live" id="paperPanel" hid
 <div class="fields"><label>Account<select id="journalAccount"><option>Selected</option><option>All</option></select></label>
 <label>Instrument<select id="journalInstrument"><option>All</option><option>SIM-MES</option><option>BTC/USD</option><option>ETH/USD</option></select></label>
 <label>Strategy name or version<input id="journalStrategy"></label><label>Direction<select id="journalSide"><option>All</option><option>Long</option><option>Short</option></select></label>
-<label>From UTC<input type="date" id="journalFrom"></label><label>Through UTC<input type="date" id="journalTo"></label></div>
+<label>From<input type="date" id="journalFrom"></label><label>Through<input type="date" id="journalTo"></label></div>
 <p id="journalCount"></p><div class="actions"><button class="secondary" id="paperJson">Export filtered JSON</button><button class="secondary" id="paperCsv">Export closed trades CSV</button></div>
 <div id="journalRows"></div></details></section>`
 const money=x=>Number.isFinite(x)?x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:4}):'—'
-const date=t=>new Date(t).toISOString()
+const date=stamp
 const json=x=>JSON.stringify(x,null,2)
 const send=(text,ext)=>{
   const a=document.createElement('a')
@@ -63,7 +65,7 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
   function alertEvent(e){
     if(!shouldAlert(memory,e,Date.now()))return
     if(el('paperVisual').checked){
-      banner.textContent='Paper · '+e.state+' · '+e.reason;banner.hidden=false
+      banner.textContent=date(e.t)+' · Paper · '+e.state+' · '+e.reason;banner.hidden=false
       clearTimeout(timer);timer=setTimeout(()=>banner.hidden=true,5500)
     }
     if(el('paperSound').checked&&ctx?.state==='running'){
@@ -76,8 +78,8 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     if(el('paperSound').checked){ctx??=new AudioContext();await ctx.resume()}
   }
   function filtered(){
-    const from=Date.parse(val('journalFrom')),to=Date.parse(val('journalTo'))+86400000
-    const include=(t,side)=>(!Number.isFinite(from)||t>=from)&&(!Number.isFinite(to)||t<to)&&(val('journalSide')==='All'||val('journalSide')===side)
+    const from=val('journalFrom'),to=val('journalTo')
+    const include=(t,side)=>(!from||dayKey(t)>=from)&&(!to||dayKey(t)<=to)&&(val('journalSide')==='All'||val('journalSide')===side)
     return accounts.filter(x=>(val('journalAccount')==='All'||x===a)&&(val('journalInstrument')==='All'||x.instrument===val('journalInstrument'))&&
       (x.p.name+' '+x.version).toLowerCase().includes(val('journalStrategy').toLowerCase())).map(x=>({
         name:x.name,id:x.id,venue:x.venue,instrument:x.instrument,version:x.version,strategy:x.p,profile:x.profile,initial:x.initial,risk:x.risk,exposure:x.exposure,
@@ -88,13 +90,15 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
   function journal(){
     const rows=el('journalRows');rows.replaceChildren()
     const data=filtered(),events=data.flatMap(x=>x.events.map(e=>({...e,name:x.name}))).sort((a,b)=>b.t-a.t)
-    say('journalCount',events.length+' events · '+data.reduce((n,x)=>n+x.trades.length,0)+' closed trades. Latest 150 shown. All times UTC.')
+    say('journalCount',events.length+' events · '+data.reduce((n,x)=>n+x.trades.length,0)+' closed trades. Latest 150 shown. Display zone for dates. Raw evidence uses UTC milliseconds.')
     for(const e of events.slice(0,150)){
       const details=node(rows,'details','')
-      node(details,'summary',date(e.t).slice(0,19)+' · '+e.name+' · '+e.instrument+' · '+e.state+' · '+e.reason+(e.trade?' · '+money(e.trade.pnl):''))
+      node(details,'summary',date(e.t)+' · '+e.name+' · '+e.instrument+' · '+e.state+' · '+e.reason+(e.trade?' · '+money(e.trade.pnl):''))
+      if(e.trade)node(details,'p','Entry '+date(e.trade.entry)+' · Exit '+date(e.trade.exit))
       node(details,'pre',json(e))
     }
   }
+  window.addEventListener('displayzone',()=>{journal();if(a)render()})
   el('paperJournal').oninput=journal
   el('paperJournal').ontoggle=()=>{if(el('paperJournal').open)journal()}
   el('paperJson').onclick=()=>send(json(filtered()),'json')
@@ -110,7 +114,7 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     const running=a.mode==='Running',x=a.position,last=a.events.at(-1),archive=a.mode==='Archived'
     el('accounts').disabled=running;el('createPaper').disabled=running
     el('paperAuto').disabled=running||archive
-    el('startPaper').disabled=running||archive
+    el('startPaper').disabled=running||archive||(hosted&&!a.demo)
     el('nextPaper').hidden=!a.demo;el('nextPaper').disabled=!running||a.step>=4
     el('startPaper').disabled||=a.demo&&a.step>=4
     el('stopPaper').disabled=archive||a.mode==='Stopped'||!!x
@@ -119,7 +123,7 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     el('archivePaper').disabled=archive
     say('paperTitle',a.mode+' · '+a.venue+' '+a.instrument+' · '+a.p.name+' · '+label(a.p.minutes))
     say('paperState',a.status)
-    say('paperWhy',a.reason+(a.order?' · Order waiting for a later trade.':'')+(a.uncertain?' Unobserved interval. Review required.':''))
+    say('paperWhy',(last?date(last.t)+' · ':'')+a.reason+(a.order?' · Order waiting for a later trade.':'')+(a.uncertain?' Unobserved interval. Review required.':''))
     const metrics=el('paperMetrics');metrics.replaceChildren()
     for(const [title,value] of [['Balance',a.balance],['Last equity',a.equity],['Realized',a.trades.reduce((sum,t)=>sum+t.pnl,0)],['Floating',a.equity-a.balance],['Exposure left',Math.max(0,a.equity*a.exposure/100-(x?x.units*(a.lastTick?.price??x.price):0))],['Fees',a.fees]]){
       const box=node(metrics,'div','');box.className='metric';node(box,'span',title);node(box,'strong',money(value))
@@ -127,7 +131,7 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     say('paperPosition',x?x.side+' · '+x.qty+' at '+money(x.price)+' · stop '+money(x.stop)+' · target '+money(x.target)+' · planned loss '+money(x.risk):'No open position · '+a.trades.length+' closed')
     say('paperLimits','Risk cap '+money(a.risk)+' · exposure '+a.exposure+'% · peak decline '+a.draw.toFixed(2)+'% · '+(a.block||'No permanent block')+(a.profile?' · Generic phase '+a.phase+' · '+(a.guardian?.reason||'Not evaluated'):''))
     say('paperHelp',a.demo?a.step>=4?'Exercise complete. Stop and create a new account to repeat the four-event scenario.':'Synthetic MES only. Advance one event at a time to see a closed bar, next trade and price moves. No CME data.':
-      'Select '+a.instrument+' and '+label(a.p.minutes)+' in Live Market and use Connect & remember. Monitoring waits for a new close. A chart change blocks entries. Stop or pause before switching accounts.')
+      hosted?'Saved account only. Hosted market connections are disabled. See Data Source Manager.':'Select '+a.instrument+' and '+label(a.p.minutes)+' in Live Market and use Connect & remember. Monitoring waits for a new close. A chart change blocks entries. Stop or pause before switching accounts.')
     say('paperGates','Unvalidated. Only frozen rules are required to start this experiment. No independent certification. Required for future validation · '+gates.join(' · ')+'. No outcome guarantees profitability.')
     say('paperEvidence',json({lastDecision:last,version:a.version,rule:a.p,profile:a.profile,activity:a.daily,guard:a.guardian,latestObservation:a.lastTick}))
     say('paperCosts',(a.demo?'Whole synthetic contracts · $5/point, $1 fee and one quarter-point slippage tick per side. Fixed five-point stop and ten-point target.':

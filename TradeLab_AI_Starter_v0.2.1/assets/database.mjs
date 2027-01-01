@@ -1,3 +1,4 @@
+import {requireAccess} from './policy.mjs'
 import {cached,key,history} from './market.mjs'
 const day=86400000
 let connection
@@ -111,7 +112,7 @@ async function bitstamp(config,start,end,signal,progress){
     progress(attempt)
     let response
     try{
-      response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+      response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
     }catch{signal.throwIfAborted()}
     if(response?.ok){
       const {data}=await response.json()
@@ -128,6 +129,7 @@ async function bitstamp(config,start,end,signal,progress){
   }
 }
 export async function sync(config,start,end,signal,progress){
+  requireAccess()
   const step=config.minutes*60000
   if(config.venue==='Bitstamp'){
     const pages=windows(await read(config,start,end),start,end,step)

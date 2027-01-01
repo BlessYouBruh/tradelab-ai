@@ -1,3 +1,4 @@
+import {stamp} from './clock.mjs'
 import {candidates,settings,compatible} from './discovery.mjs'
 import {priorGridSize} from './lab.mjs'
 import {strategy,templates} from './guided.mjs'
@@ -63,7 +64,7 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
     showView('research')
     el('findPanel').scrollIntoView({block:'start'})
   }
-  el('patterns').onclick=open
+  el('discoverGuide').onclick=open
   el('improveOpen').onclick=()=>{
     el('findMarket').value=val('guideSource');el('findFrame').value=val('guideFrame')
     el('findFrom').value=el('findTo').value=''
@@ -81,7 +82,7 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
     node(audit,'pre',JSON.stringify(entry,null,2))
     if(!out?.results){status(out?.error||'No completed report. This search was interrupted or is still running.');return}
     const tested=out.results.filter(x=>!x.error),baseline=tested.find(x=>x.index===0)
-    status(tested.length+' of '+plans.length+' evaluated in '+(out.ms/1000).toFixed(2)+' s · '+out.spent.toLocaleString()+' estimated bar evaluations.'+(out.reused?' Reused identical results from '+out.reused.slice(0,19)+' UTC.':''))
+    status(tested.length+' of '+plans.length+' evaluated in '+(out.ms/1000).toFixed(2)+' s · '+out.spent.toLocaleString()+' estimated bar evaluations.'+(out.reused?' Reused identical results from '+stamp(Date.parse(out.reused.slice(0,24)))+'.':''))
     const watch=tested.filter(x=>x.tier<=1)
     node(root,'p',(watch.length?'Investigate '+watch.map(x=>x.title).join(', ')+'.':'No candidate cleared the evidence and risk checks.')+' These comparisons reuse dates. Freeze one rule and collect unseen prices before independent testing. No trade signal.')
     if(o.improve&&baseline)node(root,'p','Original · '+baseline.state+' · '+(baseline.reasons.join('. ')||'Review on fresh dates')+'. The draft is unchanged.')
@@ -151,7 +152,7 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
       const exposed=(await api.store('exposure','getAll')).some(x=>(synthetic||x.venue===meta.venue)&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
       options.repeated=!!(frozen||exposed||advanced||[...searches,...attempts].some(({meta:m})=>m.symbol===meta.symbol&&m.venue===meta.venue&&m.from<=meta.to&&m.to>=meta.from))
       if(frozen){options.healthVersion=frozen.version;options.profile=frozen.profile}
-      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'0.10.0'}
+      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'0.11.0-beta'}
       await log('searches','add',entry)
       signal.throwIfAborted()
       let result

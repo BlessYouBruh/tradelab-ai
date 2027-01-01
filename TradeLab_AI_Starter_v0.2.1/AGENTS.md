@@ -1,5 +1,10 @@
 # TradeLab AI engineering instructions
 
+## Mission #009 maintenance
+- Read docs/CODEX_MISSION_009.md, REQUIREMENTS_MATRIX.md, PRIVACY.md and DEPLOYMENT.md under docs. Keep the hosted policy closed pending documented permission. Never deploy development files or publish without explicit authorization.
+- Keep display time separate from UTC storage, strategy hours, challenge resets and exchange clocks. Test both Toronto transitions. Preserve private backups, explicit consent, data continuity and opt-in monitoring.
+- Run all Node tests and both Edge suites against source and the allowlisted package. Test actual devices and licensed accounts only through the consolidated beta checklist. Update version, schema compatibility, workflow confirmation and worker together. Leave a verified local checkpoint and stop for review.
+
 ## Mission #008 maintenance
 - Read docs/CODEX_MISSION_008.md. Keep real trading unavailable and production guidance at WAIT. Exploratory decision labels belong only inside clearly marked simulation. No certification exists.
 - Never feed restored history, snapshots, the signal close price or provisional candles into prospective fills. Gate orders by account version, venue, interval, clock, fresh stream and risk. Record gaps without inventing outcomes. Preserve exits on breach.

@@ -1,3 +1,5 @@
+import {hosted} from './policy.mjs'
+import {stamp,dayKey} from './clock.mjs'
 import {paperOverlay} from './paper-overlay.mjs'
 import {liveRegime} from './regimes.mjs'
 import {recent} from './preload.mjs'
@@ -7,7 +9,7 @@ import {aggregate,monitor} from './market.mjs'
 import {bounds,migrate,read,remove,sync} from './database.mjs'
 import {plot} from './plot.mjs'
 const el=id=>document.getElementById(id)
-const iso=t=>new Date(t).toISOString()
+const iso=stamp
 for(const id of ['frame','interval']){
   const select=el(id)
   select.replaceChildren()
@@ -33,12 +35,13 @@ function reset(){
   el('propReport').textContent=el('verdict').textContent='WAIT — load data and run a test.'
   el('status').textContent='No dataset loaded.'
   el('run').disabled=el('export').disabled=true
+  visibleRange=null
   historical.set([])
   el('previewResult').textContent=''
   busy(false)
 }
 function busy(value){
-  for(const id of ['download','restore','demo','csv','forget'])el(id).disabled=value
+  for(const id of ['download','restore','demo','csv','forget'])el(id).disabled=value||(hosted&&id==='download')
   el('cancel').hidden=!value
 }
 
@@ -86,8 +89,17 @@ async function usage(){
 function coverage(rows,step){
   if(!rows.length)return 'No confirmed candles'
   const first=rows[0].t,last=rows.at(-1).t
-  return rows.length+' closed candles · '+iso(first).slice(0,16)+' — '+iso(last).slice(0,16)+' UTC · '+gaps(rows,step/60000)+' missing inside range'
+  return rows.length+' closed candles · '+iso(first)+' — '+iso(last)+' · '+gaps(rows,step/60000)+' missing inside range'
 }
+let visibleRange
+window.addEventListener('displayzone',()=>{
+  const status=el('status')
+  if(visibleRange&&status.textContent.includes(visibleRange.text)){
+    const next=coverage(visibleRange.rows,visibleRange.step)
+    status.textContent=status.textContent.replace(visibleRange.text,next)
+    visibleRange.text=next
+  }
+})
 async function acquire(local){
   reset()
   save()
@@ -104,6 +116,7 @@ async function acquire(local){
     const rows=roll(raw,cfg.minutes,target)
     const missing=gaps(rows,target)
     const partial=rows.length&&(start&&rows[0].t!==start||rows.at(-1).t!==end)
+    visibleRange={rows,step,text:coverage(rows,step)}
     historical.set(rows)
     const ok=rows.length>=300&&!missing
     if(ok){
@@ -116,7 +129,7 @@ async function acquire(local){
     if(!signal.aborted)el('status').textContent='History unavailable · '+e.message+' · Check selection, permissions or storage. Saved pages can be resumed.'
   }finally{if(!signal.aborted)busy(false);usage()}
 }
-el('download').onclick=()=>acquire(false)
+el('download').onclick=()=>{if(!hosted)acquire(false)}
 el('restore').onclick=()=>acquire(true)
 for(const k of fields.slice(0,5))el(k).onchange=selection
 el('cancel').onclick=()=>{reset();el('status').textContent='Cancelled. Sync again to resume saved pages.'}
@@ -184,6 +197,7 @@ function disconnect(forget=true){
   if(forget){authorized=false;el('disconnect').disabled=true;save()}
 }
 function connect(){
+  if(hosted)return
   disconnect(false)
   const symbol=el('instrument').value
   if(!symbol){el('ticker').textContent='Choose a market first';return}
@@ -335,7 +349,7 @@ function connect(){
     const regime=classifyLive(confirmed,minutes,Date.now()+offset,status,origin==='Confirmed history')
     const detail=minutes<0?'Unknown · Seconds are partial trade observations. Choose a minute or longer.':
       regime.trend==='Unknown'?'Unknown · waiting for fresh, consecutive closed bars.':
-      regime.labels.join(' · ')+' · closed through '+iso(end(confirmed.at(-1).t,minutes)).slice(0,16)+' UTC'
+      regime.labels.join(' · ')+' · closed through '+iso(end(confirmed.at(-1).t,minutes))
     const description='Kraken '+symbol+' '+label(minutes)+' · '+detail+' · Forming prices excluded · WAIT'
     if(condition.textContent!==description)publishRegime(description)
     flush()

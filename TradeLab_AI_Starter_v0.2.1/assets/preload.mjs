@@ -1,3 +1,4 @@
+import {requireAccess} from './policy.mjs'
 // Kraken REST and WS v2 share the per-book trade ID. Never synthesize ticks.
 const pairs={'BTC/USD':'XXBTZUSD','ETH/USD':'XETHZUSD'}
 export function parseTrades(payload,symbol,now=Date.now()){
@@ -13,6 +14,7 @@ export function parseTrades(payload,symbol,now=Date.now()){
 }
 let next=0
 export async function recent(symbol,signal,request=fetch){
+  requireAccess()
   if(!Object.hasOwn(pairs,symbol))throw Error('Unsupported pair')
   for(let i=0;i<3;i++){
     signal.throwIfAborted()
@@ -23,7 +25,7 @@ export async function recent(symbol,signal,request=fetch){
     let res
     try{
       res=await request('https://api.kraken.com/0/public/Trades?pair='+pairs[symbol]+'&count=1000',
-        {signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+        {signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
     }catch{signal.throwIfAborted()}
     if(res?.ok)return parseTrades(await res.json(),symbol)
     if(res&&res.status<500&&res.status!==429)throw Error('Kraken HTTP '+res.status)
