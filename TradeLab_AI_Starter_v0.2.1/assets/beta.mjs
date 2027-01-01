@@ -1,23 +1,34 @@
+import {setupCanada} from './canada.mjs'
 import {hosted} from './policy.mjs'
 import {bindZone} from './clock.mjs'
-import {snapshot,merge,decode,encode,limit} from './backup.mjs'
+import {snapshot,merge,readBackup,protect,encode,limit} from './backup.mjs'
 import {project} from './wealth.mjs'
-const el=id=>document.getElementById(id),version='0.11.0-beta'
+const el=id=>document.getElementById(id),version='1.0.0-beta.1'
 const build=document.querySelector('meta[name=build]')?.content||'local-'+version
-const policy=hosted?'Hosted demo · External feeds disabled pending permissions. Use synthetic research and paper trading.':'Local · Kraken spot and Bitstamp history require permitted access. Check Live Market for freshness. Bitstamp may deny access.'
+const policy=hosted?'Canadian daily data available · Trading feeds disabled. Research and paper examples use synthetic prices.':'Local · Kraken spot and Bitstamp history require permitted access. Check Live Market for freshness. Bitstamp may deny access.'
 const fields={capital:['Starting amount',10000],deposit:['Monthly contribution',100],target:['Target',1000000],rate:['Annual growth %',0],vol:['Annual log volatility %',10],years:['Years',10],floor:['Stop balance',1000]}
 document.querySelector('header').insertAdjacentHTML('afterend',`
 <div id="release" hidden role="status" class="panel"></div>
-<div class="betaBar"><button class="secondary" id="openBeta">Guide &amp; settings</button><select id="displayZone" aria-label="Display timezone"></select><span id="accessNote"></span></div>
+<div class="betaBar"><button class="secondary" id="openBeta">Guide &amp; settings</button><button class="secondary" id="openCanada">Canadian data</button><select id="displayZone" aria-label="Display timezone"></select><span id="accessNote"></span></div>
 <section id="betaTools" class="panel" hidden>
 <details id="tour" open><summary>Getting started</summary>
 <p>1. Pick an available market or use the demo. 2. Describe a rule or choose Discover. 3. Let the app prepare available history. 4. Run research.</p>
 <p>5. Read the verdict and compare changes. The final sample stays separate. 6. Test generic prop limits. 7. Create a paper account and start monitoring. 8. Check Strategy Health for weakening results.</p>
 <p>Research only. Simulated outcomes cannot guarantee future results. Closing the app interrupts monitoring.</p>
 <div class="actions"><button id="tourDemo">Run synthetic research</button><button id="skipTour" class="secondary">Skip guide</button></div></details>
+<details id="canada"><summary>Canadian market history</summary>
+<p>Study daily USD/CAD moves alongside changes in Canada’s overnight target. This separate study cannot supply candles, futures prices or trading signals.</p>
+<div class="actions"><button id="canadaFetch">Load or refresh daily history</button><button class="secondary" id="canadaClear">Clear saved history</button></div>
+<p id="canadaNote" role="status">One direct request loads up to 1,250 values per series (about five years) and saves them for offline review.</p>
+<div hidden id="canadaPlot" style="height:260px"></div>
+<label>Large move threshold (%)<input type="number" id="shockSize" min="0.01" max="100" step="0.1" value="1"></label>
+<div id="canadaReport"></div>
+<p class="foot">Source · <a href="https://www.bankofcanada.ca/terms/" rel="noreferrer">Bank of Canada</a>, published business dates. TradeLab calculates changes between adjacent observations with both values, at most four calendar days apart. One basis point is 0.01 percentage point. These dates show changes in the published target. They do not identify announcement times or prove causation. No endorsement. <a href="https://www.tradingview.com/" rel="noreferrer">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</a>.</p></details>
 <details id="vault"><summary>Backup, restore &amp; privacy</summary>
-<p>Close other tabs, finish research and pause paper accounts. Export private settings, research, versions, exposure, health and journals. No raw market caches. Unencrypted JSON up to 32 MB. Anyone using this browser profile can see local data. Use only your own trusted backups. A checksum detects damage, not authorship.</p>
-<button id="backup">Download backup</button><label>Preview a backup<input type="file" id="restoreFile" accept=".json"></label>
+<p>Close other tabs, finish research and pause paper accounts. Export private settings, research, versions, exposure, health and journals. No raw market caches. Choose plain JSON or password protection. Maximum 32 MB. Anyone using this browser profile can see local data. Use only your own trusted backups. A checksum detects damage. Only restore files you trust.</p>
+<label>Backup passphrase for export or restore<input type="password" id="backupPass" autocomplete="new-password" maxlength="512"></label>
+<p>Use a unique passphrase of at least 12 characters. Lost passphrases cannot be recovered. Enter it before selecting a protected file.</p>
+<button id="secureBackup">Download protected backup</button> <button class="secondary" id="backup">Download plain JSON</button><label>Preview a backup<input type="file" id="restoreFile" accept=".json,.tlab"></label>
 <p role="status" id="backupPreview"></p><button disabled id="merge">Merge and reload</button>
 <p>New origins start empty. Transfer your file manually. No automatic sync. Public code is visible. Store backups privately.</p>
 <a href="./reset.html">Erase local TradeLab data…</a></details>
@@ -27,15 +38,15 @@ document.querySelector('header').insertAdjacentHTML('afterend',`
 <button id="project">Calculate scenarios</button><p id="projection" role="status"></p></details>
 <details id="sources"><summary>Data Source Manager</summary>
 <p><strong>Synthetic examples · Available offline</strong> — Try research, rule comparisons, health reviews, generic challenges and the MES paper exercise. No live prices. Advanced can also read your own permitted CSV file for historical study.</p>
-<p id="krakenPolicy"></p><p id="bitstampPolicy"></p>
+<p>Bank of Canada · Available through Canadian data. No login or payment. Historical reference only.</p><p id="krakenPolicy"></p><p id="bitstampPolicy"></p>
 <p>There is no account linking. An existing provider subscription alone cannot enable access here. Hosted use needs permission for display, caching and automated analysis in your region.</p>
 <details id="install"><summary>Install the app</summary><p>Open the HTTPS site in Edge or Chrome and choose Install app on Windows or Add to Home screen on Android. On iPhone or iPad use Safari → Share → Add to Home Screen. Availability varies. Offline reopening needs a successful first load. Fresh market data requires connectivity.</p></details>
 <label>Futures setup<select id="futureChoice"><option>NQ</option><option>ES</option><option>MNQ</option><option>MES</option></select></label>
 <p id="entitlement"></p><p>Do not enter credentials. The MES exercise is synthetic. Generic prop profiles need product and phase verification.</p></details>
 <details id="about"><summary>About, updates &amp; feedback</summary>
-<p id="buildInfo"></p><p id="storageInfo"></p><p>What’s new · Toronto display time, portable backups and wealth scenarios. Reopen saved reports after changing zones. Audit IDs, raw records and fixed UTC research buckets retain their original times.</p>
+<p id="buildInfo"></p><p id="storageInfo"></p><p>What’s new · Canadian daily data, currency move analysis and guided challenge limits. Reopen saved reports after changing zones. Audit IDs, raw records and fixed UTC research buckets retain their original times.</p>
 <p>Stuck? Check storage, network and provider access. Back up before changing profile. Finish research, pause paper trading and close all tabs to apply a waiting update.</p>
-<label>Feedback category<select id="category"><option>Bug</option><option>Confusing controls</option><option>Calculation discrepancy</option><option>Missing instrument</option><option>Prop rule discrepancy</option><option>Feature request</option><option>Trading requirement</option></select></label>
+<label>Feedback category<select id="category"><option>Bug</option><option>Confusing controls</option><option>Calculation discrepancy</option><option>Missing market connection</option><option>Unexpected decision</option><option>Chart issue</option><option>Missing instrument</option><option>Prop rule discrepancy</option><option>Feature request</option><option>Trading requirement</option></select></label>
 <p>Generate a report and inspect it before downloading. Send it yourself with steps, expected and actual results. Omit credentials and private records.</p>
 <button id="diagnose">Generate diagnostic report</button><pre id="diagnostic"></pre><button id="exportDiagnostic" disabled>Download reviewed report</button></details></section>`)
 el('accessNote').textContent=policy
@@ -48,6 +59,8 @@ try{tools.hidden=localStorage.getItem('tradelab.tour')==='done'}catch{}
 function closeGuide(){tools.hidden=true;try{localStorage.setItem('tradelab.tour','done')}catch{}}
 el('openBeta').onclick=()=>tools.hidden?tools.hidden=false:closeGuide()
 el('skipTour').onclick=closeGuide
+setupCanada(el)
+el('openCanada').onclick=()=>{tools.hidden=false;el('tour').open=false;el('canada').open=true;el('canada').scrollIntoView()}
 el('tourDemo').onclick=()=>{closeGuide();el('mode').value='simple';el('mode').dispatchEvent(new Event('change'));el('demoNow').click()}
 el('futureChoice').onchange=()=>el('entitlement').textContent=el('futureChoice').value+' · Unavailable. Requires an authorized CME feed, dated contract, verified session calendar and secure provider adapter.'
 el('futureChoice').onchange()
@@ -56,22 +69,32 @@ if(hosted){
     for(const option of el(k).options)option.disabled=option.value!=='Synthetic'
     if(k==='paperMarket')el(k).value='Synthetic'
   }
-  for(const k of ['connect','download']){el(k).disabled=true;el(k).textContent='Disabled in hosted demo'}
+  for(const k of ['connect','download']){el(k).disabled=true;el(k).textContent='Unavailable · see Data Source Manager'}
 }
 function download(text,name){
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
-  link.download='TradeLab-'+name+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+  link.href=URL.createObjectURL(new Blob([text],{type:text instanceof Uint8Array?'application/octet-stream':'application/json'}))
+  link.download='TradeLab-'+name+(text instanceof Uint8Array?'.tlab':'.json');link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 let pending
 const note=s=>el('backupPreview').textContent=s
 function safe(fn){return async()=>{try{await fn()}catch(e){note('Unable to finish. '+e.message+' Check storage and file compatibility. If interrupted, retry the same file.')}}}
-el('backup').onclick=safe(async()=>{download(await encode(await snapshot()),'backup');note('Backup generated. Keep it private.')})
+el('secureBackup').onclick=safe(async()=>{
+  const pass=el('backupPass').value
+  el('backupPass').value=''
+  download(await protect(await snapshot(),pass),'protected')
+  note('Protected backup generated. Keep the passphrase separately.')
+})
+el('backup').onclick=safe(async()=>{if(el('backupPass').value)throw Error('Use Download protected backup or clear the passphrase first.');download(await encode(await snapshot()),'backup');note('Backup generated. Keep it private.')})
 el('restoreFile').onchange=safe(async()=>{
   pending=null;el('merge').disabled=true
   const file=el('restoreFile').files[0]
   if(!file||file.size>limit)throw Error('Choose a backup up to 32 MB.')
-  const data=await decode(await file.text())
+  const pass=el('backupPass').value
+  el('backupPass').value=''
+  let data
+  try{data=await readBackup(new Uint8Array(await file.arrayBuffer()),pass)}
+  catch(e){if(file===el('restoreFile').files[0])el('restoreFile').value='';throw e}
   if(file!==el('restoreFile').files[0])return
   pending=data
   note('Checksum verified · '+data.build+' · '+Object.keys(data.settings).length+' preferences · '+Object.values(data.records).flatMap(x=>Object.entries(x).map(([key,rows])=>rows.length+' '+key)).join(' · '))

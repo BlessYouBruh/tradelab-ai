@@ -1,5 +1,11 @@
 # TradeLab AI engineering instructions
 
+## Mission #010 maintenance
+- Read docs/CODEX_MISSION_010.md and docs/MARKET_ACCESS.md. Preserve published business dates and Bank of Canada attribution. Keep reference series separate from executable bars. Never send private records or credentials.
+- Protect the excluded sample on chart changes and comparisons. Test year boundaries, contract arithmetic, reset limits, archive compatibility and encrypted transfer.
+- Run Node, package, source Edge, PACKAGED=1 Edge and HTTPS site tests. CANADA=1 is the optional direct public reference check. Audit Git history separately from packaged assets. Authorization is required before each public release.
+- Continue only on an authorized numbered mission. Preserve a local checkpoint.
+
 ## Mission #009 maintenance
 - Read docs/CODEX_MISSION_009.md, REQUIREMENTS_MATRIX.md, PRIVACY.md and DEPLOYMENT.md under docs. Keep the hosted policy closed pending documented permission. Never deploy development files or publish without explicit authorization.
 - Keep display time separate from UTC storage, strategy hours, challenge resets and exchange clocks. Test both Toronto transitions. Preserve private backups, explicit consent, data continuity and opt-in monitoring.

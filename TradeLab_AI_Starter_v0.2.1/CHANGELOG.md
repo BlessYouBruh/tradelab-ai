@@ -1,4 +1,9 @@
 # Changelog
+## 1.0.0-beta.1 — Mission #010
+- Added opt-in Bank of Canada history, overnight target changes and large USD/CAD move analysis. Trading and futures feeds remain restricted.
+- Added guided chart timeframes, challenge rule review, protected backup files and feedback categories. Preserved earlier JSON compatibility.
+- Verified Toronto calendar attribution, fixed compound threshold equality and guarded unsafe amounts. See [acceptance](docs/CODEX_MISSION_010.md). Local release only.
+
 ## 0.11.0-beta — Mission #009
 - Added Toronto display time, chart spacing adjustments, calendar and annual tables, onboarding, wealth scenarios and a Data Source Manager.
 - Added private backup preview, merge, reset safeguards and redacted diagnostics. Fixed control collisions and preserved the independent research and paper engines.

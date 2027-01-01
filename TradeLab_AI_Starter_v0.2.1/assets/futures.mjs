@@ -18,7 +18,8 @@ export function settle(c,x){
   const q=integer(x.qty,1),slip=integer(x.slip)
   const entry=integer(ticks(x.entry)+x.side*slip,1),exit=integer(ticks(x.exit)-x.side*slip,1)
   const fees=integer(2*q*(integer(x.commission)+integer(x.exchange)+integer(x.broker)))
-  const net=integer((exit-entry)*x.side*q*c.cents-fees,Number.MIN_SAFE_INTEGER)
+  const gross=integer((exit-entry)*x.side*q*c.cents,Number.MIN_SAFE_INTEGER)
+  const net=integer(gross-fees,Number.MIN_SAFE_INTEGER)
   return {entryTicks:entry,exitTicks:exit,fees,net}
 }
 export function levels(c,x){

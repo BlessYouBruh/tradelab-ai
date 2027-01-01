@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const root=new URL('./public-beta/',import.meta.url)
 const files=['index.html','reset.html','sw.js','manifest.webmanifest',...'app.js engine.js charts-LICENSE.txt icon-192.png icon-512.png simple.css style.css'.split(' ').map(f=>'assets/'+f),
-  ...'backup beta clock policy reset wealth challenge charts database discovery feed frames futures guide-worker guide guided health-ui health lab market paper-overlay paper-store paper-ui paper plot preload quant-worker quant regimes report research-worker risk rules search-ui simple-ui simulator studio tape'.split(' ').map(f=>'assets/'+f+'.mjs')]
+  ...'backup beta canada clock policy reset wealth challenge charts database discovery feed frames futures guide-worker guide guided health-ui health lab market paper-overlay paper-store paper-ui paper plot preload quant-worker quant regimes report research-worker risk rules search-ui simple-ui simulator studio tape'.split(' ').map(f=>'assets/'+f+'.mjs')]
 const content=new Map()
 for(const path of files){
   const file=new URL(path,import.meta.url)
@@ -22,7 +22,7 @@ const hash=createHash('sha256')
 for(const [path,bytes] of content)hash.update(path).update(bytes)
 const id=hash.digest('hex').slice(0,16)
 replace('index.html','<title>','<meta name="build" content="'+id+'"><title>')
-replace('sw.js','shell-0.11.0-beta','shell-0.11.0-beta-'+id)
+replace('sw.js','shell-1.0.0-beta.1','shell-1.0.0-beta.1-'+id)
 const digests=Object.fromEntries([...content].filter(([k])=>k!=='sw.js').map(([k,b])=>[k,createHash('sha256').update(b).digest('hex')]))
 replace('sw.js','const expected=null','const expected='+JSON.stringify(digests))
 const worker=String(content.get('sw.js'))
@@ -46,4 +46,4 @@ for(const [path,bytes] of content){
   await writeFile(out,bytes)
   assert.deepEqual(await readFile(out),bytes)
 }
-console.log('TradeLab 0.11.0-beta',id,files.length,'public files verified')
+console.log('TradeLab 1.0.0-beta.1',id,files.length,'public files verified')

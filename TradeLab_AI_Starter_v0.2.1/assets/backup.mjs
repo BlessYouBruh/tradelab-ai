@@ -19,7 +19,7 @@ const exact=(v,list)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.ke
 export function verify(data){
   inspect(data)
   exact(data,['format','build','settings','records'])
-  check(data.format===1&&data.build==='0.11.0-beta')
+  check(data.format===1&&['0.11.0-beta','1.0.0-beta.1'].includes(data.build))
   exact(data.records,Object.keys(schemas))
   check(data.settings&&!Array.isArray(data.settings)&&typeof data.settings==='object')
   for(const [k,v] of Object.entries(data.settings)){
@@ -118,7 +118,7 @@ export async function snapshot(){
   if(settings['tradelab.market.v4'])settings['tradelab.market.v4']=JSON.stringify({...JSON.parse(settings['tradelab.market.v4']),authorized:false})
   if(records.paper.accounts.some(a=>a.mode==='Running'))throw Error('Pause paper monitoring before backup or restore.')
   for(const a of records.paper.accounts)a.auto=false
-  return {format:1,build:'0.11.0-beta',settings,records}
+  return {format:1,build:'1.0.0-beta.1',settings,records}
 }
 export async function merge(data){
   verify(data)
@@ -139,4 +139,33 @@ export async function merge(data){
   for(const [k,v] of Object.entries(data.settings)){
     localStorage.setItem(k,k==='tradelab.market.v4'?JSON.stringify({...JSON.parse(v),authorized:false}):v)
   }
+}
+
+// TL01 | 16 byte salt | 12 byte IV | ciphertext with GCM tag
+const encoder=new TextEncoder(),magic=encoder.encode('TL01')
+async function keyFor(password,salt){
+  if(typeof password!=='string'||password.trim().length<12||password.length>512)throw Error('Enter a separate backup passphrase of 12 to 512 characters.')
+  const secret=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey'])
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},secret,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+export async function protect(body,password){
+  const plain=encoder.encode(await encode(body))
+  const header=crypto.getRandomValues(new Uint8Array(32))
+  header.set(magic)
+  const key=await keyFor(password,header.slice(4,20))
+  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv:header.slice(20),additionalData:header},key,plain)
+  check(bytes.byteLength+32<=limit)
+  const file=new Uint8Array(32+bytes.byteLength)
+  file.set(header);file.set(new Uint8Array(bytes),32)
+  return file
+}
+export async function readBackup(bytes,password){
+  check(bytes.length>0&&bytes.length<=limit)
+  const decoder=new TextDecoder('utf-8',{fatal:true})
+  if(!magic.every((b,i)=>bytes[i]===b))return decode(decoder.decode(bytes))
+  const key=await keyFor(password,bytes.slice(4,20))
+  let plain
+  try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(20,32),additionalData:bytes.slice(0,32)},key,bytes.subarray(32))}
+  catch{throw Error('Unable to open protected backup. Check the passphrase and file.')}
+  return decode(decoder.decode(plain))
 }

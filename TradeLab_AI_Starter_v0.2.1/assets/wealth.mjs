@@ -14,8 +14,8 @@ export function project({capital,deposit,target,rate,vol,years,floor}){
       cash=cash*growth+deposit
       peak=Math.max(cash,peak);dd=Math.max(dd,1-cash/peak)
       loss=growth<1?loss+1:0;worst=Math.max(worst,loss)
-      hit||=cash>=target
-      if(cash<=floor){ruins++;break}
+      hit||=cash>=target*(1-1e-13)
+      if(cash<=floor*(1+1e-13)){ruins++;break}
     }
     if(hit)hits++
     balances.push(cash);draws.push(dd);streaks.push(worst)

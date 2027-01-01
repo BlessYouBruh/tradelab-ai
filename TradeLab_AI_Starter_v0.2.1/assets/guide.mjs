@@ -1,3 +1,4 @@
+import {plot} from './plot.mjs'
 import {hosted} from './policy.mjs'
 import {stamp,dayKey} from './clock.mjs'
 import {setupPaper} from './paper-ui.mjs'
@@ -10,7 +11,7 @@ import {bounds,read,sync} from './database.mjs'
 import {profile,checkProfile,batch} from './challenge.mjs'
 import {templates,strategy,explain,suggestions,verdict} from './guided.mjs'
 import {grid,standard,quantile,familyLimit} from './quant.mjs'
-import {missing,label,end} from './frames.mjs'
+import {missing,label,end,roll} from './frames.mjs'
 const el=id=>document.getElementById(id)
 const say=(id,text)=>el(id).textContent=text
 const val=k=>el(k).value
@@ -184,6 +185,25 @@ async function execute(input,signal,progress){
 function fieldsFor(g){
   return {guideSource:g.symbol==='Synthetic'?'Synthetic':g.venue+' '+g.symbol,guideFrame:g.minutes,guideName:g.name,lookback:g.period,buyRule:g.entry,sellRule:g.exit,guideSize:g.size,guideCapital:g.capital,guideStop:g.stop,guideReward:g.reward,guideCooldown:g.cooldown||0}
 }
+let guidedChart
+function showBars(sample){
+  const box=el('guideBars'),scale=el('guideScale')
+  box.hidden=!sample
+  if(!sample){guidedChart?.set([]);scale.onchange=null;return}
+  const {meta,rows}=sample
+  const intervals=[meta.minutes,...[60,240,1440,43200].filter(m=>m>meta.minutes&&m%meta.minutes===0)]
+  scale.replaceChildren(...intervals.map(m=>new Option(label(m),m)))
+  guidedChart??=plot(el('guideFigure'))
+  const draw=()=>{
+    const candles=roll(rows,meta.minutes,+scale.value)
+    guidedChart.set(candles)
+    say('guideBarCount',meta.venue+' · '+meta.symbol+' · '+candles.length+' complete candles. Final 20% excluded. Display only. Strategy timing stays at '+label(meta.minutes)+'.')
+    if(box.open)requestAnimationFrame(()=>guidedChart.chart.timeScale().fitContent())
+  }
+  scale.onchange=draw
+  box.ontoggle=()=>{if(box.open)guidedChart?.chart.timeScale().fitContent()}
+  draw()
+}
 function showCoverage(entry){
   const {meta,plans}=entry
   say('homeData',coverage(meta))
@@ -262,6 +282,7 @@ async function analyze(kind){
   const progress=(text,v=0)=>{if(!signal.aborted){say('researchNote',text);el('workDone').value=v}}
   try{
     showView('research');showBusy(true,false)
+    showBars(null)
     el('guideResults').replaceChildren();el('testChanges').hidden=true
     const plans=configs.map(strategy)
     say('guideVerdict','Analyzing strategy');progress('Checking saved history…')
@@ -275,7 +296,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'0.11.0-beta'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'1.0.0-beta.1'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)
@@ -284,7 +305,7 @@ async function analyze(kind){
     await log('reports','add',entry)
     await menu('guideHistory','reports');await api.lists()
     if(signal.aborted)return
-    prepared=sample;report(entry)
+    prepared=sample;report(entry);showBars(sample)
   }catch(e){
     if(!signal.aborted){say('guideVerdict','Not evaluated');say('researchNote',e.message)}
   }finally{if(task===controlled){task=null;showBusy(false)}}
@@ -297,10 +318,10 @@ async function reopen(key){
   const entry=await log('reports','get',key)
   if(!entry||token!==revision||task)return
   report(entry)
-  prepared=null
+  prepared=null;showBars(null)
   try{
     const cached=await prepare(entry.configs[0],new AbortController().signal,()=>{},entry.meta)
-    if(latest===entry)prepared=cached
+    if(latest===entry&&!task){prepared=cached;showBars(cached)}
   }catch{if(latest===entry)say('homeData','Saved report · matching history unavailable')}
 }
 el('guideHistory').onchange=()=>{if(val('guideHistory'))reopen(val('guideHistory'))}
@@ -311,6 +332,7 @@ showBusy(false)
 const challengeFields=[...el('challengePanel').querySelectorAll('input,select')].map(x=>x.id)
 restore(get('challenge'),challengeFields)
 el('challengePanel').oninput=()=>{
+  say('challengeSummary','')
   save('challenge',capture(challengeFields))
   if(task?.prop)cancel()
   el('survival').replaceChildren()
@@ -322,6 +344,12 @@ function currentProfile(){
     zone:val('pzone'),reset:val('presetTime'),open:val('popen'),close:val('pclose'),fee:num('pfee'),payout:num('pgross'),split:num('psplit')}
   checkProfile(c)
   return c
+}
+el('checkChallenge').onclick=()=>{
+  try{
+    const c=currentProfile(),amount=n=>(c.capital*n/100).toFixed(2)
+    say('challengeSummary','Generic example · Target $'+amount(c.target)+' · Daily loss $'+amount(c.daily)+' · Initial total loss allowance $'+amount(c.total)+' · '+c.model+' · Reset '+c.reset+' '+c.zone+' · '+(c.second?'Two phases':'One phase')+'. Verify these assumptions against your rules.')
+  }catch(e){say('challengeSummary',e.message)}
 }
 const shared={el,val,num,say,node,api,config,range,prepare,coverage,execute,currentProfile,log,id,menu,save,get}
 const investigate=setupSearch(shared)

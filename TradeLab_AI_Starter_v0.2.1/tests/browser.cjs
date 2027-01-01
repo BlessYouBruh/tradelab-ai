@@ -2,7 +2,9 @@ const {chromium}=require(process.env.PW_CORE||'playwright-core')
 const assert=require('node:assert/strict')
 ;(async()=>{
   let initial=true
-  const server=(await import('../serve.mjs')).serve('/lab/',()=>initial?'// update fixture\nself.addEventListener("install",()=>{})':null)
+  const packaged=process.env.PACKAGED==='1'
+  const root=packaged?require('node:url').pathToFileURL(require('node:path').join(__dirname,'../public-beta/')):undefined
+  const server=(await import('../serve.mjs')).serve('/lab/',()=>initial?'// update fixture\nself.addEventListener("install",()=>{})':null,root)
   server.listen(0,'127.0.0.1')
   await require('events').once(server,'listening')
   const url='http://127.0.0.1:'+server.address().port+'/lab/'
@@ -44,7 +46,7 @@ const assert=require('node:assert/strict')
       return 'old controller'
     })
     console.log('worker version',version,await q.evaluate(async()=>[await caches.keys(),(await caches.match('./index.html'))?.status]))
-    assert.equal(version,'tradelab-shell-0.11.0-beta')
+    assert.equal(version,'tradelab-shell-1.0.0-beta.1'+(packaged?'-'+await q.locator('meta[name=build]').getAttribute('content'):''))
     const port=server.address().port
     server.close()
     server.closeAllConnections()
@@ -150,6 +152,9 @@ const assert=require('node:assert/strict')
     await g.click('[data-view=research]')
     await g.waitForSelector('.alternative')
     await g.click('[data-view=prop]')
+    await g.click('#propGuide summary')
+    await g.click('#checkChallenge')
+    assert.match(await g.innerText('#challengeSummary'),/Daily loss .500.00/)
     await g.click('#simulateChallenge')
     await g.waitForFunction(()=>!document.querySelector('#simulateChallenge').disabled)
     console.log(await g.innerText('#propMessage'))
@@ -312,6 +317,19 @@ const assert=require('node:assert/strict')
       // Synthetic regression values measured at c5bf2bc
       assert.deepEqual(stats,{breakout:[13,4,3,-0.01098024],rsi:[6,2,1,-0.01489568],ema:[8,2,2,0.0047931]}[kind])
     }
+    const calendar=await q.evaluate(()=>{
+      const saved=lastResearch.train.trades
+      lastResearch.train.trades=[
+        {entry:'2026-01-01T03:00:00Z',exit:'2026-01-01T04:00:00Z',pnl:10},
+        {entry:'2026-01-01T05:00:00Z',exit:'2026-01-01T06:00:00Z',pnl:-4},
+        {entry:'2026-07-02T04:00:00Z',exit:'2026-07-02T05:00:00Z',pnl:7}]
+      renderExtra()
+      const totals=id=>Object.fromEntries(Array.from(document.querySelectorAll('#'+id+' tbody tr'),r=>[r.cells[0].textContent,Number(r.cells[3].textContent)]))
+      const result=['yearGroup','monthGroup','hourly','weekday'].map(totals)
+      lastResearch.train.trades=saved;renderExtra()
+      return result
+    })
+    assert.deepEqual(calendar,[{'2025':10,'2026':3},{'12':10,'01':-4,'07':7},{'22:00':10,'00:00':3},{'3 Wed':10,'4 Thu':3}])
     await nav('strategy')
     await q.selectOption('#custom-symbol','Synthetic')
     await nav('intelligence')
@@ -351,6 +369,11 @@ const assert=require('node:assert/strict')
     console.log('settings JSON round trip OK')
     await nav('settings')
     await q.click('#saveLocal')
+    if(packaged){
+      assert.deepEqual(errors,[])
+      console.log('Packaged strategy, discovery, improvement, health, challenge, paper, Toronto calendar and statistical workflows passed')
+      return
+    }
     const other=await browser.newPage()
     await other.goto(url)
     await other.selectOption('#mode','advanced')

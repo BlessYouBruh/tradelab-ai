@@ -9,6 +9,7 @@ function local(t,c){
 }
 export function checkProfile(c){
   for(const [k,v] of Object.entries(profile))if(typeof v==='number'&&(!Number.isFinite(c[k])||c[k]<0))throw Error('Check '+k)
+  if(typeof c.zone!=='string'||!c.zone.trim()||typeof c.lock!=='boolean'||Object.values(c).some(x=>typeof x==='number'&&x>1e12))throw Error('Check reset timezone, lock and amounts.')
   if(!c.capital||!c.target||!c.total||!c.daily||c.total>100||c.daily>100||c.consistency>100||!c.consistency||c.split>100||!Number.isInteger(c.days)||!Number.isInteger(c.max)||!['Static','Intraday','End of day'].includes(c.model))throw Error('Check challenge limits and whole quantities.')
   for(const v of [c.reset,c.open,c.close])if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Check trading hours.')
   local(0,c)

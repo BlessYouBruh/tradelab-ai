@@ -43,10 +43,18 @@ ${field('guideStop','Stop distance (%)',2)}${field('guideReward','Target as a mu
 <section class="guided panel" data-page="research">
 <span class="eyebrow">RESEARCH</span><h2 id="guideVerdict">Not evaluated</h2><p id="researchNote">No results yet. Start a guided analysis or try the demonstration.</p>
 <div id="researchProgress" hidden><progress id="workDone" max="1"></progress><button id="stopGuide" class="secondary">Cancel analysis</button></div>
+<details id="guideBars" hidden><summary>Inspect research candles</summary>
+<label>Chart timeframe<select id="guideScale"></select></label><p id="guideBarCount"></p>
+<div class="figure" id="guideFigure"><div class="tools"><select aria-label="Research chart time"></select><button class="fit secondary">Fit</button><button class="expand secondary">Fullscreen</button></div><output></output><div class="plot"></div><a class="foot" href="https://www.tradingview.com/" rel="noreferrer" target="_blank">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</a></div></details>
 <div id="guideResults"></div><div class="actions"><button id="testChanges" hidden>Test Suggested Improvements</button><button class="secondary" data-go="strategy">My Strategy</button></div>
 <label>Local research history<select id="guideHistory"></select></label></section>
 <section class="panel shared" data-page="prop" id="challengePanel">
 <span class="eyebrow">PROP FIRM</span><h2>Would the account survive?</h2><p>Apply generic challenge rules across different starting dates. This is an illustration, not an official firm evaluation.</p>
+<details id="propGuide"><summary>Set up my challenge</summary>
+<p>1. Copy the evaluation balance, target and loss limits from your product’s current rules. Use percentages of starting balance. A $500 daily limit on $10,000 is 5%.</p>
+<p>2. Open Drawdown below. Static keeps the starting floor fixed. Intraday follows observed equity peaks. End of day follows closing balances. Enter the firm’s reset zone and time separately from the chart timezone.</p>
+<p>3. Check entry hours, maximum quantity, consistency, minimum days, any second target and costs. Uncertain means candle order could change the outcome.</p>
+<button class="secondary" id="checkChallenge">Review my limits</button><p id="challengeSummary" role="status"></p></details>
 <label>Strategy source<select id="propSource"><option value="guide">Last guided analysis</option><option value="custom">Advanced custom draft and loaded history</option><option value="original">Original Advanced baseline and loaded history</option><option value="demo">Trend demonstration · synthetic prices</option></select></label>
 <div class="fields">${field('pcapital','Challenge balance ($)',10000)}${field('pgoal','Profit target (%)',8)}
 ${field('pday','Daily loss limit (%)',5)}${field('ptotal','Total loss limit (%)',10)}</div>

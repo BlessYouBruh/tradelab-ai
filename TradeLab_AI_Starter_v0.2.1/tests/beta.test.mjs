@@ -27,7 +27,7 @@ test('losing streaks, stop floor and seeded distributions',()=>{
   assert.deepEqual(project({...plan,vol:20}),project({...plan,vol:20}))
   for(const rate of [NaN,Infinity,-100])assert.throws(()=>project({...plan,rate}))
 })
-const blank=()=>({format:1,build:'0.11.0-beta',settings:{},records:{paper:{accounts:[],events:[]},guided:{versions:[],attempts:[],reports:[],health:[],searches:[],outcomes:[]},research:{profiles:[],runs:[],exposure:[]},experiments:{log:[]}}})
+const blank=()=>({format:1,build:'1.0.0-beta.1',settings:{},records:{paper:{accounts:[],events:[]},guided:{versions:[],attempts:[],reports:[],health:[],searches:[],outcomes:[]},research:{profiles:[],runs:[],exposure:[]},experiments:{log:[]}}})
 test('backup integrity and schema protection',async()=>{
   const b=blank()
   b.settings['tradelab.zone']='UTC'

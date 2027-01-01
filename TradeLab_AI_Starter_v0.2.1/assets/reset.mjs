@@ -17,7 +17,7 @@ document.getElementById('erase').onclick=async()=>{
       req.onblocked=()=>note.textContent='Waiting for other TradeLab tabs to close.'
       req.onsuccess=ok;req.onerror=fail
     })
-    for(const k of Object.keys(localStorage))if(keys.includes(k)||k==='tradelab.tour'||/^(tradelab\.ohlc\.v1\.|view\.Kraken\|spot\|)/.test(k))localStorage.removeItem(k)
+    for(const k of Object.keys(localStorage))if(keys.includes(k)||k==='tradelab.tour'||k==='tradelab.canada.v1'||/^(tradelab\.ohlc\.v1\.|view\.Kraken\|spot\|)/.test(k))localStorage.removeItem(k)
     note.textContent='Local records erased. Return to the dashboard.'
   }catch{note.textContent='Reset incomplete. Close other tabs and retry.'}
 }

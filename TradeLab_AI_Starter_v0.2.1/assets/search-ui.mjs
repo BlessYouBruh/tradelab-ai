@@ -152,7 +152,7 @@ export function setupSearch({el,val,num,say,node,api,config,range,prepare,covera
       const exposed=(await api.store('exposure','getAll')).some(x=>(synthetic||x.venue===meta.venue)&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
       options.repeated=!!(frozen||exposed||advanced||[...searches,...attempts].some(({meta:m})=>m.symbol===meta.symbol&&m.venue===meta.venue&&m.from<=meta.to&&m.to>=meta.from))
       if(frozen){options.healthVersion=frozen.version;options.profile=frozen.profile}
-      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'0.11.0-beta'}
+      entry={id:id((improve?'Improve ':'Discover ')+g.venue+' '+g.symbol),meta,plans,options,trials,exposed,app:'1.0.0-beta.1'}
       await log('searches','add',entry)
       signal.throwIfAborted()
       let result

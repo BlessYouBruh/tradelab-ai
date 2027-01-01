@@ -1,12 +1,12 @@
-# TradeLab AI v0.11.0-beta
+# TradeLab AI v1.0.0-beta.1
 
 Static research PWA. No login, paid API, trained model, order routing or investment recommendations. The folder name retains the original release number.
 
 ## Local release candidate
 
-The hosted package runs synthetic research and paper exercises. Live connections and provider retrieval are disabled pending permissions. The provider instructions below apply only to authorized local use. Guide & settings includes Toronto display time, backups, wealth scenarios, Data Source Manager and private diagnostics. Use separate browser profiles.
+The package offers opt-in [Canadian reference history](docs/MARKET_ACCESS.md), synthetic research and paper exercises. External trading feeds remain disabled in the packaged site. The provider instructions below apply only to authorized local use. Guide & settings includes Toronto display time, backups, wealth scenarios, Data Source Manager and private diagnostics. Use separate browser profiles.
 
-Read the [beta guide](docs/BETA_USER_GUIDE.md), [privacy review](docs/PRIVACY.md), [audit](docs/REQUIREMENTS_MATRIX.md) and [release report](docs/CODEX_MISSION_009.md).
+Read the [beta guide](docs/BETA_USER_GUIDE.md), [privacy review](docs/PRIVACY.md), [audit](docs/REQUIREMENTS_MATRIX.md) and [release report](docs/CODEX_MISSION_010.md).
 
 ## First visit
 
@@ -14,7 +14,7 @@ Start in **Simple**. **Run a demo** uses synthetic prices to exercise the full r
 
 **My Strategy → Calculate futures position size** uses hypothetical dated contracts and your dollar risk limit. **Prop Firm → Simulate challenge** uses the first strategy in your last guided report by default. Select another source explicitly. The generic rules are illustrative. Open **Live Market** to choose a separate Kraken market. **Connect & remember** allows recent trade backfill and future reconnections. Seconds use real trades only and history may be partial.
 
-Switch **Workspace** to **Advanced** for the detailed workflows below. See the [v0.10.0 report](docs/CODEX_MISSION_008.md) for defaults, limitations and review checks. Local site storage includes guided drafts, attempts, reports and challenge settings.
+Switch **Workspace** to **Advanced** for the detailed workflows below. See the [historical v0.10.0 report](docs/CODEX_MISSION_008.md) for defaults, limitations and review checks. Local site storage includes guided drafts, attempts, reports and challenge settings.
 
 ## Search and improve
 
@@ -91,3 +91,5 @@ Use [deployment and rollback instructions](docs/DEPLOYMENT.md). Package with nod
 Run `node --test tests/*.test.mjs`. Browser regression requires Edge and Playwright Core. Install it outside the app, set PW_CORE to its absolute package directory and run `node tests/browser.cjs`. Leave PROBE unset for fixtures. PROBE=1 requests public BTC/USD data from Bitstamp and Kraken. PROBE=kraken tests Kraken live and substitutes deterministic Bitstamp responses in the isolated test browser only. See the [mission report](docs/CODEX_MISSION_008.md) and [deferred beta checklist](docs/ROADMAP.md).
 
 Charts use TradingView Lightweight Charts™ 5.0.9 under [Apache 2.0](assets/charts-LICENSE.txt). Keep the attribution links, copyright notice and license when hosting.
+
+For final acceptance follow [Deployment](docs/DEPLOYMENT.md). The shared candidate includes daily FX moves, target changes, guided prop limits, protected backups and an included-sample chart. The site has not been published.
