@@ -1,3 +1,5 @@
+import {scenario} from './limits.mjs'
+import {saved as firmSaved} from './firms.mjs'
 import {plot} from './plot.mjs'
 import {hosted} from './policy.mjs'
 import {stamp,dayKey} from './clock.mjs'
@@ -51,7 +53,7 @@ let path='mine',latest,prepared,task,revision=0
 const inputs=['guideName','guideSource','guideFrame','lookback','buyRule','sellRule','guideSize','guideCapital','guideStop','guideReward','guideCooldown']
 function capture(ids){return Object.fromEntries(ids.map(k=>[k,val(k)]))}
 function restore(values,allowed=inputs){for(const [key,value] of Object.entries(values||{}))if(allowed.includes(key)&&(typeof value==='string'||Number.isFinite(value)))el(key).value=value}
-function config(){
+export function config(){
   const [venue,symbol='Synthetic']=val('guideSource').split(' ')
   return {venue,symbol,name:val('guideName'),minutes:num('guideFrame'),entry:val('buyRule'),exit:val('sellRule'),period:num('lookback'),
     size:num('guideSize'),capital:num('guideCapital'),stop:num('guideStop'),reward:num('guideReward'),cooldown:num('guideCooldown')}
@@ -92,7 +94,7 @@ const db=new Promise((ok,fail)=>{
   req.onupgradeneeded=()=>{for(const key of ['versions','attempts','reports','searches','outcomes','health'])if(!req.result.objectStoreNames.contains(key))req.result.createObjectStore(key,{keyPath:'id'})}
   req.onerror=()=>fail(req.error);req.onsuccess=()=>ok(req.result)
 })
-async function log(table,method,value){
+export async function log(table,method,value){
   const tx=(await db).transaction(table,['add','delete'].includes(method)?'readwrite':'readonly')
   return new Promise((ok,fail)=>{
     const req=tx.objectStore(table)[method](value)
@@ -189,8 +191,9 @@ let guidedChart
 function showBars(sample){
   const box=el('guideBars'),scale=el('guideScale')
   box.hidden=!sample
-  if(!sample){guidedChart?.set([]);scale.onchange=null;return}
+  if(!sample){window.dispatchEvent(new CustomEvent('researchbars'));guidedChart?.set([]);scale.onchange=null;return}
   const {meta,rows}=sample
+  window.dispatchEvent(new CustomEvent('researchbars',{detail:{...sample,entry:latest}}))
   const intervals=[meta.minutes,...[60,240,1440,43200].filter(m=>m>meta.minutes&&m%meta.minutes===0)]
   scale.replaceChildren(...intervals.map(m=>new Option(label(m),m)))
   guidedChart??=plot(el('guideFigure'))
@@ -296,7 +299,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'1.0.0-beta.1'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'1.0.0'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)
@@ -339,7 +342,12 @@ el('challengePanel').oninput=()=>{
   say('homeProp','Challenge not evaluated');say('propMessage','')
 }
 function currentProfile(){
-  const c={...profile,capital:num('pcapital'),target:num('pgoal'),second:num('psecond'),daily:num('pday'),total:num('ptotal'),
+  if(el('useLimits')?.checked){
+    const preset=scenario(firmSaved().current)
+    if(!preset)throw Error('Save a supported evaluation version first.')
+    return preset
+  }
+  const c={...profile,referenceFirm:firmSaved().current||null,capital:num('pcapital'),target:num('pgoal'),second:num('psecond'),daily:num('pday'),total:num('ptotal'),
     model:val('pmodel'),lock:val('plock')==='Yes',days:num('pdays'),consistency:num('pconsistent'),max:num('pqty'),
     zone:val('pzone'),reset:val('presetTime'),open:val('popen'),close:val('pclose'),fee:num('pfee'),payout:num('pgross'),split:num('psplit')}
   checkProfile(c)
@@ -348,7 +356,7 @@ function currentProfile(){
 el('checkChallenge').onclick=()=>{
   try{
     const c=currentProfile(),amount=n=>(c.capital*n/100).toFixed(2)
-    say('challengeSummary','Generic example · Target $'+amount(c.target)+' · Daily loss $'+amount(c.daily)+' · Initial total loss allowance $'+amount(c.total)+' · '+c.model+' · Reset '+c.reset+' '+c.zone+' · '+(c.second?'Two phases':'One phase')+'. Verify these assumptions against your rules.')
+    say('challengeSummary',(c.named?'Partial account screen · Target $':'Generic example · Target $')+amount(c.target)+' · Daily loss $'+(c.named&&!c.referenceFirm.daily?'unmodeled':amount(c.daily))+' · Initial total loss allowance $'+amount(c.total)+' · '+c.model+' · Reset '+c.reset+' '+c.zone+' · '+(c.second?'Two phases':'One phase')+'. Verify these assumptions against your rules.')
   }catch(e){say('challengeSummary',e.message)}
 }
 const shared={el,val,num,say,node,api,config,range,prepare,coverage,execute,currentProfile,log,id,menu,save,get}
@@ -399,8 +407,11 @@ el('simulateChallenge').onclick=async()=>{
     if(control.signal.aborted)return
     const passed=runs.filter(x=>x.state==='Passed')
     const venue=val('propSource')==='guide'?latest.meta.venue:val('propSource')==='demo'?'Synthetic':api.identify()?.venue
-    const summary=p.name+' · '+venue+' · '+p.symbol+' · '+label(p.minutes)+' · '+['Passed','Failed','Uncertain','Incomplete'].map(k=>k+' '+runs.filter(x=>x.state===k).length).join(' · ')
+    const summary=(c.named?'Partial limits · '+c.referenceFirm.product+' · ':'')+p.name+' · '+venue+' · '+p.symbol+' · '+label(p.minutes)+' · '+['Passed','Failed','Uncertain','Incomplete'].map(k=>k+' '+runs.filter(x=>x.state===k).length).join(' · ')
     say('homeProp',summary);say('propMessage',summary)
+    const ref=c.referenceFirm
+    if(c.named)node(root,'p',ref.product+' · Partial rules only. A pass means the modeled targets were reached. Contract quantities, news and payouts require separate verification.')
+    else if(ref)node(root,'p',ref.product+' · Generic scenario only. '+(ref.loss&&ref.size===c.capital?runs.filter(r=>r.draw>=100*ref.loss/ref.size).length+' starts reached a drawdown at least as large as the initial loss allowance. This comparison does not model firm-specific trailing rules.':'Account size or allowance unmatched.'))
     node(root,'p','Overlapping starts in the first 80% of history. These counts do not estimate future probabilities. Each phase starts fresh. Loss limits include floating losses. Targets require a flat account.')
     node(root,'p','Drawdown estimates (5th, median, 95th percentiles) '+[.05,.5,.95].map(q=>quantile(runs.map(x=>x.draw),q).toFixed(2)+'%').join(' · ')+'. '+(passed.length?'Median days to pass '+quantile(passed.map(x=>x.elapsed),.5).toFixed(1):'No completed passes.'))
     node(root,'p','Total hypothetical fees '+money(c.fee*runs.length)+'. Conditional payout '+money(c.payout*c.split/100*passed.length)+' if every pass earned the assumed eligible funded profit.')

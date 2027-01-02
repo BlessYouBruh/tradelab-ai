@@ -1,9 +1,9 @@
-name: TradeLab beta publication
+name: TradeLab Research Edition publication
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Authorize publication by typing v1.0.0-beta.1"
+        description: "Authorize publication by typing v1.0.0"
         required: true
         type: string
 permissions: {}
@@ -23,7 +23,7 @@ jobs:
         env:
           RELEASE: ${{ inputs.release }}
         run: |
-          test "$GITHUB_REF" = refs/heads/main && test "$RELEASE" = v1.0.0-beta.1 || {
+          test "$GITHUB_REF" = refs/heads/main && test "$RELEASE" = v1.0.0 || {
             echo "::error::Select main and confirm the exact release version"
             exit 1
           }

@@ -8,6 +8,7 @@ export const home=`
 <div class="actions"><button id="begin">Test my strategy</button><button class="secondary" id="demoNow">Run a demo</button></div></div>
 <aside><span>Research verdict</span><strong id="homeVerdict">Not evaluated</strong><p id="homeStrategy">No strategy tested yet</p></aside>
 </div>
+<details><summary>First visit? Choose a research workflow</summary><p>Run a demo immediately. For real Windows samples, open My Strategy → Analyze my strategy on real futures. Compare timeframes and reward targets together, then practice historical replay. In Prop Firm, save your agreement and evaluate account risk. Freeze a result there to monitor paper outcomes, or use Strategy Health for historical reviews. TradingView monitoring needs your own authorized chart. Native live CME prices are unavailable.</p></details>
 <div class="quick">
 <button id="discoverGuide"><span>01 / EXPLORE</span>Discover potential strategies <b>↗</b></button>
 <button data-go="prop"><span>02 / EVALUATE</span>Simulate a prop-firm challenge <b>↗</b></button>

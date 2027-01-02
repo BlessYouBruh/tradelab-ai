@@ -1,0 +1,238 @@
+@font-face{font-family:Inter;src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#111114;--panel:#151518;--rise:#19191d;--control:#202026;--line:#303036;
+  --text:#ededf2;--muted:#a6a6b1;--soft:#9494a0;--accent:#83dce5;--green:#87cdb5;--red:#e39696;--amber:#e6b47c;
+  --xs:6px;--sm:12px;--md:20px;--lg:32px;--xl:48px;--curve:10px;--speed:165ms;
+  --title:clamp(32px,3vw,47px);--section:clamp(23px,2.1vw,32px)
+}
+body{font:14px/1.55 Inter,system-ui,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text)}
+body main,body.simple main{width:100%;max-width:1680px;padding:0 clamp(18px,4.6vw,84px) 40px}
+[hidden]{display:none!important}
+main :is(section,div,aside,article,fieldset,label){min-width:0}
+main h1,main h2,main h3,main strong{font-weight:500}
+main h2,main .guided.panel h2,main .shared h2{font-size:var(--section);font-weight:420;letter-spacing:-.04em;line-height:1.2;margin:6px 0 14px}
+main h3{font-size:17px;letter-spacing:-.025em}
+main p,main .guided p,main .shared p,main #healthPanel p,main .healthHome p{color:var(--muted);line-height:1.6}
+main a,main #betaTools a,main #liveRegime,main #marketBrief,main #paperState{color:var(--accent)}
+a{text-underline-offset:4px}
+.glyph{display:inline-block;width:18px;height:18px;vertical-align:middle;flex:none}
+main :is(button,input,select,textarea){transition:background-color var(--speed),color var(--speed),border-color var(--speed),transform var(--speed);max-width:100%;min-width:0}
+main button,main .guided button,main .shared button,main .guided button:not(.secondary):not(.quick button),main .shared button:not(.secondary){
+  font:500 14px/1.4 Inter,sans-serif;letter-spacing:-.01em;width:auto;max-width:100%;min-height:38px;border:1px solid transparent;border-radius:7px;padding:9px 15px;background:var(--accent);color:#102123
+}
+main button.secondary,main .secondary,main button:is(.fit,.expand),main #betaTools button.secondary{background:var(--rise);border:1px solid #38383f;color:var(--text)}
+main button:disabled{opacity:.55;cursor:not-allowed}
+main button:not(:disabled):hover{filter:brightness(1.1);border-color:var(--accent)}
+main button:not(:disabled):active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px}
+main :is(input,select,textarea),main :is(.guided,.shared) :is(input,select){background:#121215;border:1px solid #393940;color:var(--text);font:400 14px/1.5 Inter,sans-serif;padding:10px 12px;border-radius:6px;margin:5px 0;accent-color:var(--accent)}
+main input[type=checkbox]{width:auto;margin-right:6px}
+main :is(input,select,textarea):hover{border-color:#60606b}
+main label,main .shared label,main .guided label{color:#c2c2cb;font-size:13px;font-weight:450;line-height:1.55}
+main .fields{gap:12px 22px;align-items:end;margin:16px 0}
+main .actions{flex-wrap:wrap;gap:10px}
+main .panel,main .guided.panel,main .shared,main #betaTools{border:1px solid var(--line);border-radius:var(--curve);padding:clamp(18px,2.4vw,38px);background:var(--panel);margin-bottom:var(--md);box-shadow:none}
+main .panel .panel,main .panel fieldset{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0}
+main details,main #betaTools details{border:0;border-top:1px solid var(--line);background:none;border-radius:0;margin:18px 0 0;padding:0}
+main details>summary,main #betaTools summary{font-weight:500;font-size:15px;color:var(--text);cursor:pointer;padding:15px 0}
+main summary::marker{color:var(--soft)}
+main summary:hover,main details[open]>summary{color:var(--accent)}
+main .eyebrow,.cap,main .quick span{font-size:11px;font-weight:550;letter-spacing:.13em;color:var(--soft)}
+main .eyebrow{color:var(--accent);margin-bottom:9px}
+main .quick{gap:12px}
+main .quick button{border:1px solid var(--line);background:var(--rise);color:var(--text);text-align:left;padding:18px 20px;border-radius:8px;font-weight:450}
+main .quick button:is(:hover,[aria-pressed=true]){border-color:#508689;color:var(--accent);background:#172326}
+main .quick b{color:var(--muted)}
+main .metrics{gap:0;padding:10px 0;border-block:1px solid var(--line);margin:20px 0}
+main .metric,main #guideResults .metric{padding:14px 12px;background:none;border:0;border-radius:0;overflow-wrap:anywhere}
+main .metric strong,main #paperPanel .metric strong{font-weight:430;font-size:clamp(18px,1.6vw,25px);letter-spacing:-.035em}
+main .metric span{font-size:13px;color:var(--muted)}
+main table{font-size:13px}
+main td,main th{padding:12px;white-space:nowrap;border-color:var(--line)}
+main tr:hover{background:var(--rise)}
+main .tablewrap{max-width:100%;overflow:auto}
+main .notice,main .paperStatus,main #findPanel .alternative,main .alternative,main pre,main .figure,main .paperBanner{background:var(--rise);border:1px solid var(--line);border-radius:8px;padding:18px}
+main .notice{border-left:2px solid var(--amber)}
+main .warn,main #paperTitle,main #paperLimits,main #paperNote{color:var(--amber)}
+main .good{color:var(--green)}
+main .bad{color:var(--red)}
+main progress{accent-color:var(--accent);max-width:100%;height:7px}
+main .plot{height:clamp(300px,42vh,590px);background:var(--panel)}
+main .figure{padding:12px;background:var(--panel);overflow:hidden}
+main .figure output{display:block;color:var(--muted);font:13px/1.6 Inter,sans-serif;overflow-wrap:anywhere;padding:7px 0}
+main .figure:fullscreen{border-radius:0;padding:20px}
+main .figure:fullscreen .plot{height:calc(100vh - 175px)}
+main .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+main .tools select{width:auto}
+main .foot,main footer{font-size:12px;line-height:1.65;color:var(--soft)}
+main footer{display:block;border-top:1px solid var(--line);margin-top:36px;padding:20px 0}
+body .paperBanner{background:var(--control);color:var(--text);border-color:var(--accent);border-radius:8px}
+body .head,body.simple .head{display:flex;align-items:center;gap:24px;flex-wrap:nowrap;min-height:78px;padding:12px 0;margin:0;border-bottom:1px solid var(--line)}
+.head>div{flex:none}
+.head h1{display:flex;align-items:center;font-size:20px;letter-spacing:-.055em;font-weight:580}
+.head img{margin-right:10px}
+.head h1 span{margin-left:4px;font-weight:420}
+.head p,.head .tag{display:none}
+body .head .nav,body.simple .head .nav{display:flex;align-items:center;flex:1;justify-content:center;gap:clamp(4px,1vw,22px);margin:0;border:0;padding:0;flex-wrap:wrap}
+body .head .nav button,body.simple .head .nav button{font-size:14px;font-weight:450;letter-spacing:-.015em;background:none;color:var(--muted);width:auto;min-width:0;flex:none;border:0;padding:10px 6px;position:relative;white-space:nowrap}
+body .head .nav button[aria-pressed=true],body.simple .head .nav button[aria-pressed=true],body .head .nav button:hover{color:var(--text);background:none}
+.head .nav button[aria-pressed=true]:after{content:'';position:absolute;height:2px;bottom:0;left:7px;right:7px;background:var(--accent)}
+.head .modeChoice{margin:0;font-size:0;gap:0;flex:none}
+.head .modeChoice select{border-radius:20px;padding:6px 13px;font-size:13px;background:var(--rise);color:var(--text)}
+body:not(.simple) .head{flex-wrap:wrap}
+body:not(.simple) .head .nav{order:3;flex-basis:100%;justify-content:flex-start}
+body:not(.simple) .head .modeChoice{margin-left:auto}
+main .betaBar{margin:0 0 30px;padding:9px 0;border-bottom:1px solid #26262b;gap:12px;align-items:center}
+main .betaBar button,main .betaBar select{color:var(--muted);border:0;background:transparent;display:inline-flex;align-items:center;gap:8px;font-weight:440;font-size:13px;padding:5px 8px;min-height:32px;margin:0}
+main .betaBar select option{background:var(--panel)}
+main .betaBar button:hover{color:var(--accent);background:var(--rise)}
+body main #connection{font-size:13px;line-height:1.5;color:var(--muted);flex:1 1 260px;background:none;border:0;margin:0;padding:0;overflow-wrap:anywhere}
+#connection:before{display:inline-block;content:'';background:#a0a0a9;border-radius:50%;width:6px;height:6px;margin:0 9px 2px 0}
+#accessNote{display:block;color:var(--muted);margin:8px 0}
+main #betaTools{scroll-margin:20px}
+main #betaTools>details:first-child{margin:0;border:0}
+main #betaTools #about img{float:right;margin:6px}
+.dashTitle,.chartTitle,.chartCaption,#topActs,.asideHeading,.statusRow,.quote{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dashTitle{margin:30px 0 26px}
+.dashTitle h2{font-size:var(--title);font-weight:370;margin:0;letter-spacing:-.055em}
+#dashToday{font-size:13px;color:var(--soft);margin:5px 0 0}
+#topActs button,#deskAction button,#shortcuts button{display:inline-flex;align-items:center;gap:9px;justify-content:center}
+.desk,.lowerDesk{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(295px,1fr);gap:22px}
+.priceStudy,#overviewStats{border:1px solid var(--line);background:var(--panel);border-radius:var(--curve);padding:clamp(18px,2vw,34px);min-width:0}
+.priceStudy{display:flex;flex-direction:column;overflow:hidden}
+.chartTitle{align-items:flex-start}
+#studyName{font-size:21px;margin:3px 0 0;letter-spacing:-.035em;font-weight:460}
+#ranges{display:flex;flex-wrap:wrap;gap:2px;border:1px solid var(--line);border-radius:7px;padding:3px}
+body main #ranges button{font-size:12px;padding:4px 10px;font-weight:500;background:none;color:var(--muted);min-height:27px;border:0;border-radius:4px}
+body main #ranges button[aria-pressed=true]{color:var(--accent);background:#203337}
+.quote{margin-top:20px;justify-content:flex-start;align-items:baseline}
+#studyClose{font-size:clamp(32px,3vw,48px);font-weight:360;letter-spacing:-.055em;line-height:1.1}
+#studyDelta,#studyTime,.chartCaption{font-size:12px}
+#studyTime,.chartCaption,.chartCaption a{color:var(--soft)}
+#studyTime{margin:6px 0 16px}
+#studyLine{position:relative;flex:1 0 240px;background-image:radial-gradient(#2e2e33 .8px,transparent .95px);background-size:15px 15px}
+#studyLine>.tv-lightweight-charts{position:absolute!important;inset:0}
+.chartCaption{padding-top:14px}
+.chartCaption a{text-decoration:none}
+#overviewStats{display:flex;flex-direction:column;gap:0;margin:0}
+.asideHeading{font-size:17px;letter-spacing:-.03em;font-weight:500;justify-content:flex-start}
+.asideHeading svg{color:var(--accent)}
+#overviewStats>div:not(:first-child){border-top:1px solid var(--line);padding:15px 0}
+#overviewStats .asideHeading{padding-bottom:18px}
+.statusRow{color:var(--muted)}
+.statusRow b{color:var(--amber);font-weight:550;letter-spacing:.05em;font-size:13px}
+#overviewStats p,#overviewStats span{font-size:13px;line-height:1.48;margin:4px 0}
+#overviewStats .healthHome{margin:0;padding:0;border:0;background:none}
+#deskHealth .eyebrow{font-size:11px}
+#healthSummary,#homeVerdict{display:block;font-weight:450;font-size:20px;margin:3px 0;letter-spacing:-.03em}
+#healthOpen{background:none;border:0;color:var(--accent);padding:0;min-height:26px;font-size:13px}
+#marketBrief{display:none}
+#deskAction{margin-top:auto;padding-bottom:0!important}
+#deskAction button{width:100%;justify-content:space-between;background:var(--control);color:var(--text)}
+.lowerDesk{margin:32px 0}
+.lowerDesk .asideHeading{padding-bottom:16px;border-bottom:1px solid var(--line)}
+#activity{padding:20px 0;color:var(--muted)}
+body main :is(#shortcuts,#activity) button{display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:13px 0;width:100%;border:0;border-bottom:1px solid #29292e;background:none;color:var(--text);border-radius:0;font-weight:450}
+body main :is(#shortcuts,#activity) button:hover{color:var(--accent)}
+#shortcuts button svg:last-child,#activity button span{margin-left:auto;color:var(--soft);font-size:12px}
+#activity button{gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+#activity button span{flex:none}
+body main :is(#challengePanel,#studio,#lab,#paperPanel,#findPanel,#healthPanel)>p{max-width:84ch}
+main #challengePanel>.fields{margin-block:24px}
+main #paperMetrics{background:var(--rise)}
+main #findPanel .alternative,main #guideResults .alternative{border-left:2px solid #4c7478}
+main #paperFigure .plot{height:340px}
+main .panel button{margin-block:3px}
+body main :is(#guideScale,#accounts,#guideHistory,#propSource){max-width:100%}
+@keyframes enter{from{opacity:.75;translate:0 3px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){main>[data-page]:not([hidden]),main details[open]>:not(summary),#betaTools:not([hidden]){animation:enter var(--speed) ease-out}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:1100px){
+  body .head,body.simple .head{gap:10px;flex-wrap:wrap}
+  body .head .nav,body.simple .head .nav{order:3;flex-basis:100%;justify-content:flex-start}
+  body .head .modeChoice{margin-left:auto}
+  .desk,.lowerDesk{gap:14px;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr)}
+}
+@media(max-width:800px){
+  .desk,.lowerDesk{grid-template-columns:1fr}
+  .priceStudy{min-height:455px}
+  #overviewStats{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+  #overviewStats .asideHeading,#deskAction,.statusRow{grid-column:1/-1}
+  #deskRisk{grid-column:1/-1}
+  main .betaBar{gap:5px;justify-content:space-between}
+  body main #connection{flex-basis:100%}
+  main .betaBar button,main .betaBar select{flex:0 1 auto}
+}
+@media(max-width:580px){
+  body main,body.simple main{padding-inline:15px}
+  body .head,body.simple .head{min-height:0;padding:10px 0}
+  body .head .nav,body.simple .head .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+  body .head .nav button,body.simple .head .nav button{font-size:13px;min-height:36px;padding:7px 2px;white-space:normal}
+  main .betaBar{margin-bottom:18px;gap:2px}
+  main .betaBar button,main .betaBar select{font-size:12px;padding:5px 3px;gap:4px}
+  .betaBar .glyph{display:none}
+  .dashTitle{margin:20px 0}
+  #topActs{width:100%;gap:8px}
+  #topActs button{flex:1;padding:10px;font-size:13px}
+  .priceStudy{min-height:435px;padding:16px}
+  #studyLine{flex-basis:175px}
+  #studyName{font-size:19px}
+  #overviewStats{display:flex}
+  main .fields,main .quick{grid-template-columns:1fr}
+  main :is(.actions,.tools)>button{flex:auto;min-width:0}
+  main .figure{padding:6px}
+  main .figure:fullscreen .plot{height:calc(100dvh - 240px)}
+  main .metric strong{font-size:17px}
+  #studyDelta{font-size:12px}
+}
+
+main canvas{background:var(--panel)}
+main .tv-lightweight-charts canvas{background:transparent;width:auto;height:auto;border-radius:0}
+main .tv-lightweight-charts td{padding:0;border:0}
+main .tv-lightweight-charts tr:hover{background:none}
+main .actions button{flex:0 1 auto}
+main .actions{align-items:center}
+main .fields label,main input,main select{font-variant-numeric:tabular-nums}
+main #marketPanel>h2{margin-bottom:16px}
+#marketPanel #paperJump{float:right}
+#marketPanel #ticker{color:var(--muted);font-size:20px;font-weight:480}
+main #marketPanel .foot{max-width:84ch}
+main #marketPanel .pendingFeed{clear:both;padding:22px 0}
+#marketPanel .pendingFeed strong{color:var(--text);font-size:18px}
+main .pendingFeed p{max-width:65ch}
+main #challengeSummary:not(:empty){padding:14px;border-left:2px solid var(--accent);background:var(--rise)}
+#startGuide{font-weight:450;background:none;color:var(--accent);padding:0;min-height:30px}
+#studyLine,.desk,.lowerDesk{isolation:isolate}
+#studyLine{min-height:227px}
+#marketBrief:not(:empty){display:block;font-size:12px}
+.healthHome #marketBrief{display:none}
+main #deskHealth #marketBrief{display:none}
+main .paperStatus{background:transparent;padding:0 0 16px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+main #paperState{font-size:35px;font-weight:370}
+main #paperWhy{font-size:14px}
+main #paperLimits{color:var(--muted)}
+main .paperStatus #paperTitle{color:var(--accent)}
+#deskHealth .eyebrow{color:var(--soft)}
+main #guideResults .metric{padding:12px}
+main #guideResults .alternative,main #findReport .alternative{background:var(--rise);border-color:#35353b;border-radius:7px}
+@media(min-width:940px){
+ main :is(#findPanel,#challengePanel)>div.fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+ main #challengePanel{display:grid;grid-template-columns:1.8fr 1fr;grid-column-gap:38px;align-items:start}
+ main #challengePanel>*{grid-column:1}
+ main #challengePanel #propGuide{grid-column:2;grid-row:1/10;border:0;background:var(--rise);padding:6px 22px 18px;border-radius:8px;margin:0}
+ main #challengePanel #survival{grid-column:1/-1}
+ main #challengePanel>div.fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ main #challengePanel button{justify-self:start}
+ main #challengePanel #propGuide summary{color:var(--accent)}
+ main #paperCreate .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ main #paperPanel #accounts{max-width:480px;display:block}
+}
+@media(max-width:580px){
+ #studyClose{font-size:29px}
+ #studyLine{min-height:180px}
+ main #marketPanel #paperJump{float:none}
+}
+
+#marketPanel.restricted>.foot,#marketPanel.restricted>.fields,#marketPanel.restricted>.actions,#marketPanel.restricted>#storageSettings,#marketPanel.restricted>.chartDepth,#marketPanel.restricted>#coverage,#marketPanel.restricted>#liveRegime,#marketPanel.restricted>#liveChart{display:none}
+#marketPanel.restricted .pendingFeed{background:radial-gradient(#303035 .8px,transparent 1px) 0 0/16px 16px;padding:40px 20px;margin:16px 0}
+#marketPanel.restricted #reviewCompatibility{color:var(--muted);font-size:13px}

@@ -9,8 +9,8 @@ export const defaults={
   rules:{'Long entry':{join:'AND',items:[leaf()]},'Long exit':{join:'AND',items:[{...leaf(),op:'<'}]}}
 }
 export const choices={market:['Spot','Margin','CFD','Futures'],sizing:['Fixed units','Fixed money','Equity %'],stopMode:['Percent','ATR'],targetMode:['Reward / risk','ATR','Percent'],session:['All day','Asian','London','New York','Overlap','Custom']}
-export function validate(p){
-  if(!p||typeof p.name!=='string'||!p.name.trim()||typeof p.description!=='string'||!['BTC/USD','ETH/USD','Synthetic'].includes(p.symbol)||!frames.includes(p.minutes)||p.minutes<1)throw Error('Name the strategy and select a market and primary interval')
+export function validate(p,scope){
+  if(!p||typeof p.name!=='string'||!p.name.trim()||typeof p.description!=='string'||!['BTC/USD','ETH/USD','Synthetic'].includes(p.symbol)||(![...frames,2,10].includes(p.minutes)&&!(scope==="contract"&&Number.isInteger(p.minutes)&&p.minutes<=60))||p.minutes<1)throw Error('Name the strategy and select a market and primary interval')
   for(const [k,options] of Object.entries(choices))if(!options.includes(p[k]))throw Error('Invalid '+k)
   for(const [k,v] of Object.entries(defaults)){
     if(typeof v!=='number')continue

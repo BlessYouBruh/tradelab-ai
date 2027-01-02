@@ -7,7 +7,7 @@ const el=id=>document.getElementById(id)
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text})
 const message=text=>el('customStatus').textContent=text
 let draft=structuredClone(defaults),source,worker,revision=0
-const intervals=frames.filter(m=>m>0)
+const intervals=[...frames,2,10].filter(m=>m>0).sort((a,b)=>a-b)
 const presets={'All day':['UTC','00:00','00:00'],Asian:['Asia/Tokyo','09:00','18:00'],London:['Europe/London','08:00','17:00'],'New York':['America/New_York','08:00','17:00'],Overlap:['Europe/London','08:00','17:00']}
 function changed(){
   revision++
@@ -147,7 +147,7 @@ async function lists(){
   }
 }
 async function version(p){
-  const record={id:id()+' '+p.name,app:'1.0.0-beta.1',p:validate(p)}
+  const record={id:id()+' '+p.name,app:'1.0.0',p:validate(p)}
   await store('profiles','add',record)
   return record.id
 }
@@ -215,7 +215,7 @@ async function run(reveal){
     const result=event.data
     worker.terminate();worker=null
     if(result.error)throw Error(result.error)
-    const record={id:runId,app:'1.0.0-beta.1',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
+    const record={id:runId,app:'1.0.0',profile,p,meta,reveal,viewed,result,partitions:result.parts.map(x=>[rows[x.start].t,end(rows[x.limit-1].t,p.minutes)])}
     await store('runs','add',record)
     await lists()
     if(token!==revision)return

@@ -1,3 +1,4 @@
+import {saved} from './firms.mjs'
 import {contract,quarters,products,ticks,settle} from './futures.mjs'
 export const names={NQ:'E-mini Nasdaq-100',ES:'E-mini S&P 500',MNQ:'Micro E-mini Nasdaq-100',MES:'Micro E-mini S&P 500'}
 const localClock=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -41,9 +42,15 @@ export function setupRisk(){
     try{
       const r=sizeTrade(x)
       const usd=v=>(v/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
-      get('riskAnswer').textContent=r.id+' · '+r.qty+' whole contracts by risk alone. Estimated stop loss '+usd(r.loss)+' · target P&L '+usd(r.profit)+' · round-trip costs '+usd(r.cost)+' included. Stop '+r.stop+' ticks, target '+r.target+' ticks. Margin and gaps may limit size or increase loss.'
+      get('riskAnswer').textContent=r.id+' · '+r.qty+' whole contracts by risk alone. Estimated stop loss '+usd(r.loss)+' · target P&L '+usd(r.profit)+' · round-trip costs '+usd(r.cost)+' included. Stop '+r.stop+' ticks, target '+r.target+' ticks · gross '+(r.target/r.stop).toFixed(2)+'R · after costs '+(r.profit/r.loss).toFixed(2)+'R. Margin and gaps may limit size or increase loss.'
+      const ref=saved().current
+      if(ref){
+        const cap=ref.max*(x.root.startsWith('M')?10:1)
+        get('riskAnswer').textContent+=' '+ref.product+' reference · '+(cap?(r.qty>cap?'Over headline cap':'Headline cap '+cap):'Quantity cap unknown')+' · '+(ref.loss?(100*r.loss/(100*ref.loss)).toFixed(1)+'% of starting loss allowance':'Loss allowance unknown')+'. Remaining allowance and scaling unverified.'
+      }
     }catch(e){get('riskAnswer').textContent=e.message.includes('integer')?'Enter positive prices on quarter-point ticks.':e.message}
   }
+  window.addEventListener('firmchange',draw)
   function rebuild(){
     const past=get('historicalContract').checked,front=active()
     months.replaceChildren()

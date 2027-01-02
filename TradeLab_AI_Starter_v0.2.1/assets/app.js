@@ -8,7 +8,7 @@ const localKey='tradelab.settings.v2';$('saveLocal').onclick=()=>{try{localStora
 try{const saved=JSON.parse(localStorage.getItem(localKey)||'null');if(saved?.version===2&&configIds.every(id=>typeof saved.settings?.[id]==='string')&&['ema','rsi','breakout'].includes(saved.settings.kind)){ $('kind').value=saved.settings.kind;$('kind').onchange();for(const id of configIds)$(id).value=saved.settings[id];$('localStatus').textContent='Restored settings from this browser. Run a new test.';}}catch(e){$('localStatus').textContent='Saved settings could not be restored.';}
 summary();showView('overview');
 const oldRun=$('run').onclick;$('run').onclick=()=>{oldRun();showView('overview');};window.addEventListener('resize',()=>{if(!$('chart').closest('[data-page]').hidden)draw(lastResearch?.test.curve||[]);});
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{ /* App remains usable without offline support. */ });
+if(location.hostname!=='tradelab.example' && 'serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{ /* App remains usable without offline support. */ });
 for (const id of configIds.slice(7)) {
   $(id).addEventListener('input',()=>{$('propReport').textContent='WAIT — rules changed. Evaluate the path again.'})
 }

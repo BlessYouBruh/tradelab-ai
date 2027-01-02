@@ -50,6 +50,14 @@ function rule(x){
 }
 export function display(record,rows){
   const {p,meta,result,reveal,viewed}=record
+  let compare=el('compareCustom')
+  if(!compare){
+    compare=document.createElement('button');compare.id='compareCustom'
+    compare.textContent='Edge Analyzer · test all available timeframes'
+    el('summaryRun').after(compare)
+  }
+  compare.hidden=!rows||reveal||p.market==='Futures'
+  compare.onclick=()=>window.dispatchEvent(new CustomEvent('customedge',{detail:{rows,meta,holdout:record.partitions[1][1],entry:{plans:[p],versions:[record.profile],exposed:viewed}}}))
   show('summaryRun',p.name+' · '+meta.venue+' '+meta.symbol+' '+label(meta.minutes)+' · '+utc(meta.from)+' to '+utc(meta.to)+' · '+p.market+' · '+(reveal?'Final exposed':'Final excluded')+(viewed?' · prior overlapping exposure':'')+' · exploratory only · WAIT'+(!rows?' · stored report, load identical history, then reselect report for chart':''))
   show('audit','Version '+record.profile+' · v'+record.app+'\n'+p.description+'\nDataset SHA-256 (included rows) '+meta.hash+'\n'+JSON.stringify(p,null,2))
   el('runBody').hidden=false

@@ -1,3 +1,5 @@
+import {durationFlag} from './firms.mjs'
+import {planned,targetNet} from './edge.mjs'
 import {hosted} from './policy.mjs'
 import {stamp,dayKey} from './clock.mjs'
 import {create,example,start,stop,interrupt,requestExit,decide,tick,demoStep,csv,shouldAlert,switchInterval,gates} from './paper.mjs'
@@ -128,8 +130,9 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     for(const [title,value] of [['Balance',a.balance],['Last equity',a.equity],['Realized',a.trades.reduce((sum,t)=>sum+t.pnl,0)],['Floating',a.equity-a.balance],['Exposure left',Math.max(0,a.equity*a.exposure/100-(x?x.units*(a.lastTick?.price??x.price):0))],['Fees',a.fees]]){
       const box=node(metrics,'div','');box.className='metric';node(box,'span',title);node(box,'strong',money(value))
     }
-    say('paperPosition',x?x.side+' · '+x.qty+' at '+money(x.price)+' · stop '+money(x.stop)+' · target '+money(x.target)+' · planned loss '+money(x.risk):'No open position · '+a.trades.length+' closed')
-    say('paperLimits','Risk cap '+money(a.risk)+' · exposure '+a.exposure+'% · peak decline '+a.draw.toFixed(2)+'% · '+(a.block||'No permanent block')+(a.profile?' · Generic phase '+a.phase+' · '+(a.guardian?.reason||'Not evaluated'):''))
+    const reward=v=>v==null?'unavailable':v.toFixed(2)+'R'
+    say('paperPosition',x?x.side+' · '+x.qty+' at '+money(x.price)+' · stop '+money(x.stop)+' · target '+money(x.target)+' · planned loss '+money(x.risk)+' · gross '+reward(planned(x))+' · after modeled costs '+reward(targetNet(x,a.p,a.demo)):'No open position · '+a.trades.length+' closed')
+    say('paperLimits','Risk cap '+money(a.risk)+' · exposure '+a.exposure+'% · peak decline '+a.draw.toFixed(2)+'% · '+(a.block||'No permanent block')+(a.profile?(a.profile.named?' · Scenario phase ':' · Generic phase ')+a.phase+' · '+(a.guardian?.reason||'Not evaluated'):''))
     say('paperHelp',a.demo?a.step>=4?'Exercise complete. Stop and create a new account to repeat the four-event scenario.':'Synthetic MES only. Advance one event at a time to see a closed bar, next trade and price moves. No CME data.':
       hosted?'Saved account only. Hosted market connections are disabled. See Data Source Manager.':'Select '+a.instrument+' and '+label(a.p.minutes)+' in Live Market and use Connect & remember. Monitoring waits for a new close. A chart change blocks entries. Stop or pause before switching accounts.')
     say('paperGates','Unvalidated. Only frozen rules are required to start this experiment. No independent certification. Required for future validation · '+gates.join(' · ')+'. No outcome guarantees profitability.')
@@ -137,6 +140,14 @@ export function setupPaper({el,val,num,say,node,api,currentProfile,log,compareRe
     say('paperCosts',(a.demo?'Whole synthetic contracts · $5/point, $1 fee and one quarter-point slippage tick per side. Fixed five-point stop and ten-point target.':
       'Per side · fee '+a.p.fee+'%, slippage '+a.p.slip+'%, half-spread '+a.p.spread/2+'%. Spot only, no financing.')+' One open position. Observed trades are proxies. No bid/ask, depth, queue, margin or guaranteed liquidity. Gaps may exceed planned loss. Paper markers appear only on observed chart bars.')
     const h=a.health,s=stats(a.trades,a.initial)
+    if(a.profile?.referenceFirm){
+      const ref=a.profile.referenceFirm
+      el('paperLimits').textContent+=' · '+ref.product+(a.profile.named?' · Partial limits only. No eligibility verdict.':' reference only. Generic limits apply.')
+      if(ref.firm==='Lucid'){
+        const flag=durationFlag(a.trades)
+        el('paperLimits').textContent+=' Simulated holds ≤5s · '+(flag==null?'insufficient evidence':flag?'over half of profitable P&L':'at most half of profitable P&L')+'. Review exact fill times separately.'
+      }
+    }
     say('paperHealth',a.demo?'Synthetic results excluded from forward monitoring.':(h?.status||'Not evaluated')+' · '+(a.reference?a.initial===a.reference.p.capital?'Frozen development mean '+money(a.reference.result.baseline.avg)+' · risk caps and observed gaps may affect comparisons.':'Capital differs from reference. Comparison suppressed.':'No matching frozen health reference')+' · journal mean '+money(s.avg)+' · '+s.n+' trades.')
     say('paperHealthStats',json({overall:s,baseline:a.reference?.result.baseline,recent:h?.current,groups:h?.groups,decision:h?.decision}))
     el('paperCompare').hidden=!a.reference

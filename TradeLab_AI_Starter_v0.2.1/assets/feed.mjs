@@ -187,12 +187,12 @@ function disconnect(forget=true){
   stop?.()
   session=stop=switchView=cleanup=null
   live.set([])
-  el('connection').textContent='Kraken spot · Disconnected · WAIT'
+  el('connection').textContent=hosted?'Trading feeds disabled · WAIT':'Kraken spot · Disconnected · WAIT'
   el('quote').textContent='WAIT — no active stream.'
   el('current').textContent=el('instrument').value
   el('ticker').textContent='WAIT'
-  el('coverage').textContent='Connect to load recent closed bars. Disconnect disables automatic startup.'
-  el('connect').disabled=false
+  el('coverage').textContent=hosted?'Live feeds require data permissions. Use a synthetic example.':'Connect to load recent closed bars. Disconnect disables automatic startup.'
+  el('connect').disabled=hosted
   el('disconnect').disabled=!authorized
   if(forget){authorized=false;el('disconnect').disabled=true;save()}
 }

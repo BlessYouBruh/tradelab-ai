@@ -163,7 +163,7 @@ export function setupLab(api){
       const keys=await history()
       const exposed=(await api.store('exposure','getAll')).some(x=>x.venue===meta.venue&&x.symbol===meta.symbol&&x.to>=from&&x.from<end(meta.to,p.minutes))
       const id=new Date().toISOString()+' '+crypto.randomUUID()+' '+meta.hash
-      const entry={id,meta,p,c,profile,otherId,other,grid:grid(p,c),exposed,prior:keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')).length,app:'1.0.0-beta.1'}
+      const entry={id,meta,p,c,profile,otherId,other,grid:grid(p,c),exposed,prior:keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')).length,app:'1.0.0'}
       entry.familySize=entry.grid.length
       for(const k of keys.filter(k=>k.endsWith(meta.hash)&&!k.startsWith('Report ')))entry.familySize+=(await record('get',k)).grid.length
       await record('add',entry)

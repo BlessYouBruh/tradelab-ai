@@ -66,8 +66,8 @@ export function setupCanada(el){
     const next=observations(saved.body)
     if(!chart){
       const {createChart,LineSeries}=await import('./charts.mjs')
-      chart=createChart(el('canadaPlot'),{autoSize:true,layout:{background:{color:'#101b2d'},textColor:'#b4c7da'},grid:{vertLines:{visible:false},horzLines:{color:'#203049'}}})
-      line=chart.addSeries(LineSeries,{color:'#53d3b1',priceFormat:{type:'price',precision:4,minMove:.0001}})
+      chart=createChart(el('canadaPlot'),{autoSize:true,layout:{background:{color:'#151518'},textColor:'#b4c7da'},grid:{vertLines:{visible:false},horzLines:{color:'#28282d'}}})
+      line=chart.addSeries(LineSeries,{color:'#83dce5',priceFormat:{type:'price',precision:4,minMove:.0001}})
     }
     el('shockSize').value='1';rows=next;el('canadaPlot').hidden=false
     note(label+' · Retrieved '+new Date(saved.at).toISOString().slice(0,10)+' UTC. Historical averages only.')

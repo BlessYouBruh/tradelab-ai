@@ -10,14 +10,14 @@ document.getElementById('saveFirst').onclick=async()=>{
   }catch(e){note.textContent='Backup failed. '+e.message+' Return to the dashboard before erasing.'}
 }
 document.getElementById('erase').onclick=async()=>{
-  if(!confirm('Permanently delete all TradeLab records on this origin?'))return
+  if(!confirm('Permanently delete all TradeLab records on this origin? Separately remove any Windows practice authorization under Online data before resetting.'))return
   try{
     for(const db of ['paper','guided','research','experiments','market','tape'])await new Promise((ok,fail)=>{
       const req=indexedDB.deleteDatabase('tradelab.'+db)
       req.onblocked=()=>note.textContent='Waiting for other TradeLab tabs to close.'
       req.onsuccess=ok;req.onerror=fail
     })
-    for(const k of Object.keys(localStorage))if(keys.includes(k)||k==='tradelab.tour'||k==='tradelab.canada.v1'||/^(tradelab\.ohlc\.v1\.|view\.Kraken\|spot\|)/.test(k))localStorage.removeItem(k)
+    for(const k of Object.keys(localStorage))if(k==='tradelab.alerts20'||k==='tradelab.center17'||k==='tradelab.contractStudies.v1'||k==='tradelab.contractStudies.v1.count'||keys.includes(k)||k==='tradelab.tour'||k==='tradelab.canada.v1'||/^(tradelab\.ohlc\.v1\.|view\.Kraken\|spot\|)/.test(k))localStorage.removeItem(k)
     note.textContent='Local records erased. Return to the dashboard.'
   }catch{note.textContent='Reset incomplete. Close other tabs and retry.'}
 }

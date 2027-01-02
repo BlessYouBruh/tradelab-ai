@@ -172,7 +172,7 @@ export function setupHealth({el,val,num,say,node,api,prepare,execute,currentProf
       const meta=guided?structuredClone(report?.meta):api.identify()
       if(!p||!meta||meta.count<300||meta.count>50000||p.symbol!==meta.symbol||p.minutes!==meta.minutes)throw Error('Analyze a strategy or load 300–50,000 matching bars in Advanced.')
       if(!guided)meta.hash=await api.fingerprint(api.bars().slice(0,Math.floor(meta.count*.8)))
-      const entry={guided,meta,p,config,profile,app:'1.0.0-beta.1',at:Date.now()}
+      const entry={guided,meta,p,config,profile,app:'1.0.0',at:Date.now()}
       const {rows,holdout}=await load(entry,signal)
       const keys=(await log('health','getAllKeys')).filter(k=>k.includes(meta.hash))
       // Allocate a summable share across reviews of the same included candles.

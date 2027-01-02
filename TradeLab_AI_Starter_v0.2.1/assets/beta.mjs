@@ -1,9 +1,16 @@
+import {companion} from './companion.mjs'
+import {online} from './online-ui.mjs'
+import {firmDesk} from './firms-ui.mjs'
+import {orbit} from './orbit.mjs'
+import {edgeDesk} from './edge-ui.mjs'
+import {access} from './access.mjs'
+import {workspace} from './workspace.mjs'
 import {setupCanada} from './canada.mjs'
 import {hosted} from './policy.mjs'
 import {bindZone} from './clock.mjs'
-import {snapshot,merge,readBackup,protect,encode,limit} from './backup.mjs'
+import {snapshot,merge,readBackup,includesPrivate,protect,encode,limit} from './backup.mjs'
 import {project} from './wealth.mjs'
-const el=id=>document.getElementById(id),version='1.0.0-beta.1'
+const el=id=>document.getElementById(id),version='1.0.0'
 const build=document.querySelector('meta[name=build]')?.content||'local-'+version
 const policy=hosted?'Canadian daily data available · Trading feeds disabled. Research and paper examples use synthetic prices.':'Local · Kraken spot and Bitstamp history require permitted access. Check Live Market for freshness. Bitstamp may deny access.'
 const fields={capital:['Starting amount',10000],deposit:['Monthly contribution',100],target:['Target',1000000],rate:['Annual growth %',0],vol:['Annual log volatility %',10],years:['Years',10],floor:['Stop balance',1000]}
@@ -26,6 +33,7 @@ document.querySelector('header').insertAdjacentHTML('afterend',`
 <p class="foot">Source · <a href="https://www.bankofcanada.ca/terms/" rel="noreferrer">Bank of Canada</a>, published business dates. TradeLab calculates changes between adjacent observations with both values, at most four calendar days apart. One basis point is 0.01 percentage point. These dates show changes in the published target. They do not identify announcement times or prove causation. No endorsement. <a href="https://www.tradingview.com/" rel="noreferrer">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</a>.</p></details>
 <details id="vault"><summary>Backup, restore &amp; privacy</summary>
 <p>Close other tabs, finish research and pause paper accounts. Export private settings, research, versions, exposure, health and journals. No raw market caches. Choose plain JSON or password protection. Maximum 32 MB. Anyone using this browser profile can see local data. Use only your own trusted backups. A checksum detects damage. Only restore files you trust.</p>
+<label><input id="include18" type="checkbox"> Include my permitted private futures summaries, scenarios and paper ledger in protected backup only. No raw archives. Restore on a fresh profile.</label>
 <label>Backup passphrase for export or restore<input type="password" id="backupPass" autocomplete="new-password" maxlength="512"></label>
 <p>Use a unique passphrase of at least 12 characters. Lost passphrases cannot be recovered. Enter it before selecting a protected file.</p>
 <button id="secureBackup">Download protected backup</button> <button class="secondary" id="backup">Download plain JSON</button><label>Preview a backup<input type="file" id="restoreFile" accept=".json,.tlab"></label>
@@ -44,7 +52,7 @@ document.querySelector('header').insertAdjacentHTML('afterend',`
 <label>Futures setup<select id="futureChoice"><option>NQ</option><option>ES</option><option>MNQ</option><option>MES</option></select></label>
 <p id="entitlement"></p><p>Do not enter credentials. The MES exercise is synthetic. Generic prop profiles need product and phase verification.</p></details>
 <details id="about"><summary>About, updates &amp; feedback</summary>
-<p id="buildInfo"></p><p id="storageInfo"></p><p>What’s new · Canadian daily data, currency move analysis and guided challenge limits. Reopen saved reports after changing zones. Audit IDs, raw records and fixed UTC research buckets retain their original times.</p>
+<p id="buildInfo"></p><p id="storageInfo"></p><p>What’s new · New research workspace, interactive overview and shared desktop design. Reopen saved reports after changing zones. Audit IDs, raw records and fixed UTC research buckets retain their original times.</p>
 <p>Stuck? Check storage, network and provider access. Back up before changing profile. Finish research, pause paper trading and close all tabs to apply a waiting update.</p>
 <label>Feedback category<select id="category"><option>Bug</option><option>Confusing controls</option><option>Calculation discrepancy</option><option>Missing market connection</option><option>Unexpected decision</option><option>Chart issue</option><option>Missing instrument</option><option>Prop rule discrepancy</option><option>Feature request</option><option>Trading requirement</option></select></label>
 <p>Generate a report and inspect it before downloading. Send it yourself with steps, expected and actual results. Omit credentials and private records.</p>
@@ -55,9 +63,9 @@ el('bitstampPolicy').textContent='Bitstamp · '+(hosted?'Unavailable here pendin
 el('buildInfo').textContent='TradeLab AI v'+version+' · '+build+' · '+policy
 bindZone(el('displayZone'))
 const tools=el('betaTools')
-try{tools.hidden=localStorage.getItem('tradelab.tour')==='done'}catch{}
+tools.hidden=true
 function closeGuide(){tools.hidden=true;try{localStorage.setItem('tradelab.tour','done')}catch{}}
-el('openBeta').onclick=()=>tools.hidden?tools.hidden=false:closeGuide()
+el('openBeta').onclick=()=>{if(!tools.hidden)return closeGuide();tools.hidden=false;el('tour').open=true;tools.scrollIntoView()}
 el('skipTour').onclick=closeGuide
 setupCanada(el)
 el('openCanada').onclick=()=>{tools.hidden=false;el('tour').open=false;el('canada').open=true;el('canada').scrollIntoView()}
@@ -65,6 +73,10 @@ el('tourDemo').onclick=()=>{closeGuide();el('mode').value='simple';el('mode').di
 el('futureChoice').onchange=()=>el('entitlement').textContent=el('futureChoice').value+' · Unavailable. Requires an authorized CME feed, dated contract, verified session calendar and secure provider adapter.'
 el('futureChoice').onchange()
 if(hosted){
+  el('marketPanel').classList.add('restricted')
+  el('marketPanel').querySelector('h2').firstChild.nodeValue='Live market '
+  el('ticker').insertAdjacentHTML('afterend','<div class="pendingFeed"><strong>Crypto streams are unavailable here</strong><p>Kraken and Bitstamp need additional data permissions. Explore Canadian daily history or use the synthetic MES paper account. No live signals are generated.</p><button class="secondary" id="explainFeeds">View data sources</button></div>')
+  el('explainFeeds').onclick=()=>{tools.hidden=false;el('sources').open=true;el('sources').scrollIntoView()}
   for(const k of ['guideSource','paperMarket']){
     for(const option of el(k).options)option.disabled=option.value!=='Synthetic'
     if(k==='paperMarket')el(k).value='Synthetic'
@@ -82,10 +94,10 @@ function safe(fn){return async()=>{try{await fn()}catch(e){note('Unable to finis
 el('secureBackup').onclick=safe(async()=>{
   const pass=el('backupPass').value
   el('backupPass').value=''
-  download(await protect(await snapshot(),pass),'protected')
+  download(await protect(await snapshot(),pass,el('include18').checked),'protected')
   note('Protected backup generated. Keep the passphrase separately.')
 })
-el('backup').onclick=safe(async()=>{if(el('backupPass').value)throw Error('Use Download protected backup or clear the passphrase first.');download(await encode(await snapshot()),'backup');note('Backup generated. Keep it private.')})
+el('backup').onclick=safe(async()=>{if(el('include18').checked||el('backupPass').value)throw Error('Use Download protected backup or clear the private selection and passphrase first.');download(await encode(await snapshot()),'backup');note('Backup generated. Keep it private.')})
 el('restoreFile').onchange=safe(async()=>{
   pending=null;el('merge').disabled=true
   const file=el('restoreFile').files[0]
@@ -97,7 +109,7 @@ el('restoreFile').onchange=safe(async()=>{
   catch(e){if(file===el('restoreFile').files[0])el('restoreFile').value='';throw e}
   if(file!==el('restoreFile').files[0])return
   pending=data
-  note('Checksum verified · '+data.build+' · '+Object.keys(data.settings).length+' preferences · '+Object.values(data.records).flatMap(x=>Object.entries(x).map(([key,rows])=>rows.length+' '+key)).join(' · '))
+  note('Checksum verified · '+(includesPrivate(data)?'private workspace included · ':'')+data.build+' · '+Object.keys(data.settings).length+' preferences · '+Object.values(data.records).flatMap(x=>Object.entries(x).map(([key,rows])=>rows.length+' '+key)).join(' · '))
   el('merge').disabled=false
 })
 el('merge').onclick=safe(async()=>{
@@ -113,6 +125,12 @@ el('project').onclick=()=>{
     el('projection').textContent='Target reached in '+r.hits+' of 1,000 paths. Floor reached in '+r.ruins+'. 5th / median / 95th percentiles · Ending '+el('units').value+' '+show(r.balance)+' · Maximum drawdown % '+show(r.draw,100)+' · Longest losing months in a row '+show(r.loss)
   }catch(e){el('projection').textContent=e.message}
 }
+const desktop=location.hostname==='tradelab.example'
+if(desktop){
+  el('install').querySelector('summary').textContent='Windows desktop'
+  el('install').querySelector('p').textContent='Your app runs from local files. Website records stay separate. Use an encrypted backup to transfer records between profiles.'
+  el('about').querySelector('#storageInfo + p + p').textContent='To update, pause paper trading, save an encrypted backup and close the app before running a verified installer.'
+}
 const features={secure:isSecureContext,storage:!!window.indexedDB,worker:!!window.Worker,offline:'serviceWorker' in navigator,locks:!!navigator.locks}
 el('storageInfo').textContent='Browser checks · '+Object.entries(features).map(([k,v])=>k+' '+(v?'available':'unavailable')).join(' · ')
 navigator.storage?.estimate().then(s=>el('storageInfo').textContent+=' · Origin usage '+Math.ceil(s.usage/1048576)+' MiB').catch(()=>{})
@@ -122,7 +140,7 @@ el('diagnose').onclick=()=>{
   el('exportDiagnostic').disabled=false
 }
 el('exportDiagnostic').onclick=()=>download(el('diagnostic').textContent,'diagnostic')
-if(features.offline)navigator.serviceWorker.ready.then(reg=>{
+if(!desktop&&features.offline)navigator.serviceWorker.ready.then(reg=>{
   function notice(){
     if(!reg.waiting)return
     el('release').hidden=false
@@ -143,3 +161,25 @@ if(features.offline)navigator.serviceWorker.ready.then(reg=>{
   }
   reg.addEventListener('updatefound',watch);watch()
 })
+
+workspace()
+orbit()
+access()
+online()
+import {center} from './center17.mjs'
+firmDesk()
+center()
+companion()
+edgeDesk()
+el('personal').insertAdjacentHTML('afterend',`<details id="paths18"><summary>Research candidate · Set up or choose a task</summary>
+<p>Native live CME suspended. Use a demo to learn, or open existing private archives on Windows. Windows downloads are not published. Website users can run demonstrations, model risk and generate Pine scripts. Neither version can retrieve new CME history.</p>
+<div class="actions"><button id="test18">Test my strategy</button><button id="setup18">Set up workspace</button><button id="time18">Find my best timeframe</button><button id="rr18">Optimize reward to risk</button><button id="practice18">Practice historical trading</button><button id="risk18">Evaluate my account</button><button id="monitor18">Monitor strategy health</button><button id="pine18">TradingView companion</button><button id="market18">Manage market data</button></div>
+<p>Review your strategy and data before starting a comparison. For genuine samples use the Windows futures panel, then choose replay from a completed result.</p></details>`)
+el('test18').onclick=()=>el('begin').click()
+el('setup18').onclick=()=>{el('personal').open=true;el('personal').scrollIntoView()}
+for(const [k,target] of [['time18','draftTimes'],['rr18','draftJoint']])el(k).onclick=()=>{el('begin').click();el(target).scrollIntoView({block:'center'});el(target).focus()}
+el('practice18').onclick=()=>el('direct15').click()
+el('risk18').onclick=()=>el('firm13').click()
+el('monitor18').onclick=()=>{showView('research');el('healthPanel').scrollIntoView()}
+el('pine18').onclick=()=>el('tv13').click()
+el('market18').onclick=()=>{showView('live');el('onlineDesk').scrollIntoView()}

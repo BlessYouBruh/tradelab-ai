@@ -24,6 +24,7 @@ export function create({id,name,version,p,balance,risk,exposure,profile,referenc
   if(!name?.trim()||!version||!id||!Number.isFinite(created)||![balance,risk,exposure].every(x=>Number.isFinite(x)&&x>0)||risk>balance||exposure>100||balance>1e9)throw Error('Check account name, balance, risk and exposure.')
   validate(p)
   if(demo?JSON.stringify(p)!==JSON.stringify(example('Synthetic',!!p.rules['Short entry'])):p.market!=='Spot'||p.carry||!['BTC/USD','ETH/USD'].includes(p.symbol))throw Error('Use a Kraken spot rule without financing or the synthetic MES exercise.')
+  if(profile?.named&&balance!==profile.capital)throw Error('Match paper balance to the confirmed account size.')
   if(profile){profile={...profile,capital:balance};checkProfile(profile)}
   if(reference&&(reference.version!==version||reference.meta.symbol!==p.symbol||reference.meta.minutes!==p.minutes||reference.meta.venue!=='Kraken'||JSON.stringify(reference.p)!==JSON.stringify(p)))throw Error('Historical reference does not match this frozen version.')
   const a={id,name,version,p:structuredClone(p),balance,initial:balance,risk,exposure:Math.min(exposure,p.exposure),profile,reference:structuredClone(reference),created,
