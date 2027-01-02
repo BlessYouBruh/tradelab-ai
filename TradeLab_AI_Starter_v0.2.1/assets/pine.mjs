@@ -37,7 +37,7 @@ export function pine(p,{root,from,to,ticks,commission,contracts,mode='strategy',
   const cond=op.startsWith('crosses')?(op==='crosses above'?'ta.crossover':'ta.crossunder')+'('+l+', '+r+')':l+' '+op+' '+r
   const id='rule'+defs.length
   if(defs.length>=40)fail('Maximum 40 conditions for this exporter.')
-  defs.push(id+' = '+(m?'request.security(syminfo.tickerid, "'+frame(m)+'", ('+cond+')[1], lookahead = barmerge.lookahead_on)':cond))
+  defs.push(id+' = '+(m?'request.security(syminfo.tickerid, "'+frame(m)+'", ('+cond+')[1], lookahead = barmerge.lookahead_on)'+(op.startsWith('crosses')?' and timeframe.change("'+frame(m)+'")':''):cond))
   return id
  }
  const [long,short,exitL,exitS,filter]=groups.map(k=>group(p.rules[k],k==='Market filter'?'true':'false'))
@@ -47,7 +47,7 @@ export function pine(p,{root,from,to,ticks,commission,contracts,mode='strategy',
  const quantity=contracts|| (p.sizing==='Fixed units'?p.size:'math.floor(('+budget+') / unitRisk)')
  const script=`//@version=6
 strategy("TradeLab | ${root} | research", overlay = true, pyramiding = 0, initial_capital = ${p.capital}, currency = currency.USD, commission_type = strategy.commission.cash_per_contract, commission_value = ${commission}, slippage = ${ticks}, calc_on_every_tick = false, process_orders_on_close = false)
-// TradeLab 1.0.0 · ${tag}
+// TradeLab 1.0.1 · ${tag}
 // Simulated orders only. Verify dates, chart contract, margin and tick costs.
 if syminfo.type != "futures" or str.contains(syminfo.ticker, "!") or syminfo.root != "${root}" or timeframe.period != "${frame(p.minutes)}"${ticker?' or syminfo.ticker != "'+ticker+'"':''}
     runtime.error("Choose a dated ${ticker||root} contract and ${frame(p.minutes)} timeframe")
@@ -127,7 +127,7 @@ if barstate.islast
  const confirmations=defs.map((d,i)=>d.includes('request.security')?'rule'+i:null).filter(Boolean)
  return `//@version=6
 indicator("TradeLab | ${root} | Intelligence · research", overlay = true)
-// TradeLab 1.0.0 · ${tag}
+// TradeLab 1.0.1 · ${tag}
 // Research conditions only. Source backtest window ${from} through ${to} exclusive (UTC ms).
 // Indicator monitors chart bars outside that window too. No fills, sizing or account checks.
 // Assumptions: ${contracts} contracts (0 = dynamic), USD ${commission} and ${ticks} ticks per side.

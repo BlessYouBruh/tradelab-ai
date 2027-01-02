@@ -119,7 +119,7 @@ export function edgeDesk(){
    config.counts=counts
    payload.prior=config.prior=Object.values(counts).reduce((a,b)=>a+b,0)
    payload.reference=config.reference=inspect?report.reference:saved().current||null
-   const record={id:new Date().toISOString()+' Edge '+crypto.randomUUID(),plans:[payload.p],meta:job.meta,candidates:[tests],config,app:'1.0.0'}
+   const record={id:new Date().toISOString()+' Edge '+crypto.randomUUID(),plans:[payload.p],meta:job.meta,candidates:[tests],config,app:'1.0.1'}
    if(!inspect)await log('attempts','add',record)
    if(token!==revision)return
    if(!inspect)id('comparison').hidden=true

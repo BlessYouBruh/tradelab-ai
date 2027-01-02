@@ -10,7 +10,7 @@ import {hosted} from './policy.mjs'
 import {bindZone} from './clock.mjs'
 import {snapshot,merge,readBackup,includesPrivate,protect,encode,limit} from './backup.mjs'
 import {project} from './wealth.mjs'
-const el=id=>document.getElementById(id),version='1.0.0'
+const el=id=>document.getElementById(id),version='1.0.1'
 const build=document.querySelector('meta[name=build]')?.content||'local-'+version
 const policy=hosted?'Canadian daily data available · Trading feeds disabled. Research and paper examples use synthetic prices.':'Local · Kraken spot and Bitstamp history require permitted access. Check Live Market for freshness. Bitstamp may deny access.'
 const fields={capital:['Starting amount',10000],deposit:['Monthly contribution',100],target:['Target',1000000],rate:['Annual growth %',0],vol:['Annual log volatility %',10],years:['Years',10],floor:['Stop balance',1000]}
@@ -160,6 +160,13 @@ if(!desktop&&features.offline)navigator.serviceWorker.ready.then(reg=>{
     })
   }
   reg.addEventListener('updatefound',watch);watch()
+  // Refresh long-running clients without interrupting research or paper accounts.
+  let checked=Date.now()
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&navigator.onLine&&!reg.waiting&&!reg.installing&&Date.now()-checked>3600000){
+      checked=Date.now();reg.update().catch(()=>{})
+    }
+  })
 })
 
 workspace()

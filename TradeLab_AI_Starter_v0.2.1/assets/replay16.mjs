@@ -9,15 +9,16 @@ const put=(k,v)=>el(k).textContent=v
 export function installReplay(bridge){
  const modal=document.createElement('dialog')
  modal.id='practice16'
- modal.innerHTML=`<div class="actions"><span class="cap">HISTORICAL SIMULATION · CLOSED MINUTES</span><button id="close16" class="secondary">Close replay</button></div>
- <h2 id="replayTitle16">Historical practice</h2><p id="reading16" role="status"></p>
+ modal.setAttribute('aria-labelledby','replayTitle16')
+ modal.innerHTML=`<div class="actions"><span class="cap" id="practiceMode">HISTORICAL SIMULATION · CLOSED MINUTES</span><button id="close16" class="secondary">Close replay</button></div>
+ <h2 id="replayTitle16">Historical practice</h2><p id="reading16"></p>
  <div id="loaded16" hidden>
  <div class="flow"><label>Toronto morning<select id="day16"></select></label>
  <label>Minutes per second<select id="speed16"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>20</option></select></label>
  <button id="play16">Play</button><button id="step16" class="secondary">Step +1</button><button class="secondary" id="reset16">Reset</button>
  <label><input type="checkbox" id="auto16" checked> Follow rules automatically</label></div>
  <div id="chart16"><div class="flow"><select aria-label="Chart timezone"></select><button class="fit secondary">Fit</button><button class="expand secondary">Fullscreen</button><output></output></div><div class="plot"></div></div>
- <div id="lens20"></div><h3 id="decision16"></h3><p id="market16"></p><p id="book16"></p>
+ <div id="lens20"></div><h3 id="decision16" role="status"></h3><p id="market16"></p><p id="book16"></p>
  <div class="actions"><button id="accept16">Take setup</button><button id="flat16" class="secondary">Exit next open</button></div>
  <p id="log16"></p><small>Practice only. Uncheck automatic to take or skip matched entries. Switching session or mode resets positions. Stops first if both touched. Profile starts fresh each morning. No tick history, live feed, orders or forward evidence. Chart by TradingView.</small>
  </div>`
@@ -28,7 +29,7 @@ export function installReplay(bridge){
  function render(){
   const pos=book.position,i=visible.length
   const risk=summary(book.trades,a,1)
-  put('reading16',i+' / 150 · '+(i?'Through minute starting '+stamp(visible.at(-1).t):'Ready · press Play or Step')+' · Historical only')
+  put('reading16',i+' / 150 · '+(i?'Through minute starting '+stamp(visible.at(-1).t):'Ready · press Play or Step')+(meta.source==='Synthetic'?' · Generated demo':' · Historical only'))
   put('decision16',book.status+' · '+book.reason+(book.pending?' · queued for next open':''))
   const side=pos?.side||(book.status==='BUY'?1:book.status==='SELL'?-1:0)
   const move=i>=6?visible[i-1].c-visible[i-6].c:0
@@ -43,7 +44,7 @@ export function installReplay(bridge){
  }
  function reset(){
   pause();visible=[];book=ledger();match=null
-  chart.set([]);lens.reset(chart,meta,JSON.stringify([p.name,p.minutes,p.stop,a.pattern,x.target,a.size]),p.minutes);render()
+  chart.set([]);lens.reset(chart,meta,JSON.stringify([r.when||'scan',p.minutes,p.stop,a.pattern,x.target,a.size]),p.minutes);render()
   for(const k of ['accept16','flat16'])el(k).hidden=solo
  }
  function advance(){
@@ -102,6 +103,7 @@ export function installReplay(bridge){
   put('reading16','Checking private archive revision…')
   el('loaded16').hidden=true;modal.showModal()
   const demo=solo&&(!bridge||r.meta.key==='DEMO')
+  put('practiceMode',demo?'SYNTHETIC PRACTICE · GENERATED MINUTES':'HISTORICAL SIMULATION · CLOSED MINUTES')
   if(solo)put('replayTitle16',!demo?r.meta.key+' · FirstRate historical scan':'Generated demonstration · no market data')
   if(demo){
    meta={key:'DEMO',source:'Synthetic',digest:'demo1'}

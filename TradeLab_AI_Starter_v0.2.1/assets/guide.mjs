@@ -299,7 +299,7 @@ async function analyze(kind){
     const candidates=plans.map(p=>grid(p,standard))
     const trials=attempts.filter(x=>x.meta.hash===meta.hash).reduce((n,x)=>n+x.candidates.flat().length,0)+candidates.flat().length
     const exposed=(await api.store('exposure','getAll')).some(x=>(x.venue===meta.venue||meta.symbol==='Synthetic')&&x.symbol===meta.symbol&&x.to>=holdout&&x.from<end(meta.to,meta.minutes))
-    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'1.0.0'}
+    const entry={id:key,versions,meta,plans,configs,candidates,kind,reasons,trials,exposed,app:'1.0.1'}
     await log('attempts','add',entry)
     signal.throwIfAborted()
     const {results}=await execute({rows,total:meta.count,plans},signal,progress)

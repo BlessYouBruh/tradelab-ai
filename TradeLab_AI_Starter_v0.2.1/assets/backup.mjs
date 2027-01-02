@@ -22,7 +22,7 @@ const exact=(v,list)=>check(v&&typeof v==='object'&&!Array.isArray(v)&&Object.ke
 export function verify(data){
   inspect(data)
   exact(data,['format','build','settings','records'])
-  check(data.format===1&&['0.11.0-beta','1.0.0-beta.1','1.0.0-beta.2','1.0.0-beta.3','1.0.0-beta.4','1.0.0-beta.5','1.0.0-beta.6','1.0.0-beta.7','1.0.0-beta.8','1.0.0-beta.9','1.0.0-beta.10','1.0.0-beta.11','1.0.0-beta.12','1.0.0-rc.1','1.0.0-rc.2','1.0.0'].includes(data.build))
+  check(data.format===1&&['0.11.0-beta','1.0.0-beta.1','1.0.0-beta.2','1.0.0-beta.3','1.0.0-beta.4','1.0.0-beta.5','1.0.0-beta.6','1.0.0-beta.7','1.0.0-beta.8','1.0.0-beta.9','1.0.0-beta.10','1.0.0-beta.11','1.0.0-beta.12','1.0.0-rc.1','1.0.0-rc.2','1.0.0','1.0.1'].includes(data.build))
   exact(data.records,Object.keys(schemas))
   check(data.settings&&!Array.isArray(data.settings)&&typeof data.settings==='object')
   for(const [k,v] of Object.entries(data.settings)){
@@ -132,7 +132,7 @@ export async function snapshot(){
   if(settings['tradelab.market.v4'])settings['tradelab.market.v4']=JSON.stringify({...JSON.parse(settings['tradelab.market.v4']),authorized:false})
   if(records.paper.accounts.some(a=>a.mode==='Running'))throw Error('Pause paper monitoring before backup or restore.')
   for(const a of records.paper.accounts)a.auto=false
-  return {format:1,build:'1.0.0',settings,records}
+  return {format:1,build:'1.0.1',settings,records}
 }
 // Private derived summaries travel only inside the authenticated envelope.
 // Never enumerate the origin or transfer archive contents or access grants.
@@ -160,9 +160,9 @@ function validatePrivate(items){
     if(k===privateKeys[1]){
       check(Array.isArray(x))
       for(const r of x){
-        check(/^M?(NQ|ES)[HMUZ]\d{2}$/.test(r.meta.key)&&r.meta.root===r.settings.root&&typeof r.plan.name==='string'&&Array.isArray(r.rows)&&r.rows.length<=250&&Number.isSafeInteger(r.family))
+        check(/^M?(NQ|ES)[HMUZ]\d{2}$/.test(r.meta.key)&&r.meta.key.slice(0,-3)===r.meta.root&&r.meta.root===r.settings.root&&typeof r.plan.name==='string'&&Array.isArray(r.rows)&&r.rows.length<=250&&Number.isSafeInteger(r.family))
         check(r.best>=-1&&Number.isInteger(r.best)&&r.best<r.rows.length&&Array.isArray(r.skips))
-        for(const y of r.rows)check(y.train&&y.late&&Number.isFinite(y.minutes)&&Number.isFinite(y.target)&&Number.isFinite(y.stop))
+        for(const y of r.rows)check(y.train&&y.late&&Number.isInteger(y.minutes)&&y.minutes>0&&y.minutes<=1440&&Number.isFinite(y.target)&&y.target>0&&y.target<=20&&Number.isFinite(y.stop)&&y.stop>0)
         if(r.frozenModel){
           const m=r.frozenModel
           check(m.version==='trend18-v1'&&m.root===r.meta.root&&m.digest===r.meta.digest&&m.source===r.meta.key&&m.training===r.split&&Number.isSafeInteger(m.frozenAt)&&m.frozenAt>m.through)
@@ -268,6 +268,8 @@ async function keyFor(password,salt){
 export async function protect(body,password,include=false){
   const base=await encode(body)
   const plain=encoder.encode(include?JSON.stringify({preview18:base,privateRecords:validatePrivate(Object.fromEntries(privateKeys.map(k=>[k,localStorage.getItem(k)]).filter(([,v])=>v!=null)))}):base)
+  // Include header and authentication tag in the reader's size cap.
+  if(plain.byteLength+48>limit)throw Error('Protected backup exceeds 32 MB. Export without optional private reports.')
   const header=crypto.getRandomValues(new Uint8Array(32))
   header.set(magic)
   const key=await keyFor(password,header.slice(4,20))

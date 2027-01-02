@@ -121,3 +121,9 @@ main #accessDesk #permission[open]{width:100%}
 #practice16 #chart16 .flow{margin-bottom:8px}
 #practice16 button:disabled{opacity:.52}
 #chart16 .tv-lightweight-charts canvas{background:transparent;width:auto;height:auto;border-radius:0}
+#practice16 .flow{display:flex;flex-wrap:wrap}
+#practice16 :is(.flow label,select,input,button,output){max-width:100%;min-width:0;box-sizing:border-box}
+#practice16 :is(output,p,small,h2,h3){overflow-wrap:anywhere}
+#practice16 :focus-visible{outline:2px solid #92e6eb;outline-offset:2px}
+@media(max-width:480px){#practice16 #lens20 .flow label{width:100%}#practice16 select{display:block}}
+#practice16 .flow label:has(select){display:flex;flex-direction:column;align-items:flex-start}#practice16 #focus20{width:100%;max-width:22rem}@media(max-width:480px){#practice16 #focus20{max-width:100%}}

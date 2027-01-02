@@ -5,8 +5,8 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-[assembly:System.Reflection.AssemblyVersion("1.0.0.15")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.1.16")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.1")]
 class TradeLab : Form {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();

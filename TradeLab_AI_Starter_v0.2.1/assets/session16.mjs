@@ -70,6 +70,7 @@ export function step(book,b,i,signal,a,target,automatic=true){
   const gross=d=>p.realized+p.left*point*d
   const net=d=>round(gross(d)-fee*size)
   let move,reason
+  const exitsAtOpen=open<=p.stop||open>=p.goal||p.exit||x.hold&&i-p.at>=x.hold
   if(x.partial&&p.left===size&&open>=p.r&&open>p.stop){
    p.realized+=x.partial*p.r*point;p.left-=x.partial
   }
@@ -103,9 +104,11 @@ export function step(book,b,i,signal,a,target,automatic=true){
   if(move!==undefined){
    const pnl=net(move)
    if(book.pnl+Math.min(p.mae,pnl)<=-cap)book.halt=true
-   book.trades.push({pnl,cost:round(fee*size),risk:p.r*point*size,side:p.side,held:i-p.at+(reason==='Rule exit'||reason==='Timed exit'?0:1),
+   // Fixed-path benchmark uses the planned scale-out even on losing trades.
+   const plannedWin=(x.partial*p.r+(size-x.partial)*p.goal)/size
+   book.trades.push({pnl,cost:round(fee*size),risk:p.r*point*size,side:p.side,held:i-p.at+(exitsAtOpen?0:1),
     date:new Date(b.t).toISOString().slice(0,10),reason,mae:Math.min(p.mae,pnl),favorable:Math.max(p.favorable,pnl),ambiguous:p.ambiguous,
-    theoretical:p.r/(p.r+p.goal),required:(p.r+fee/point)/(p.r+p.goal),partial:p.left<size})
+    theoretical:p.r/(p.r+plannedWin),required:(p.r+fee/point)/(p.r+plannedWin),partial:p.left<size})
    book.pnl=round(book.pnl+pnl);book.position=null;book.next=i+1+x.cool
   }
   if(book.pnl+(book.position?p.mae:0)<=-cap)book.halt=true

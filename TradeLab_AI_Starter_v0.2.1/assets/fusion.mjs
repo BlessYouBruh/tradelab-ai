@@ -4,6 +4,7 @@ import {assess,features} from './benchmark18.mjs'
 export const intervals=[1,2,3,5,10]
 const eligible=e=>e.side&&['break','retest','confirmed','failed','bounce'].includes(e.state)
 export function consensus(events){
+ if(events.some(e=>e.state==='ambiguous'))return 'conflict'
  const sides=new Set(events.filter(eligible).map(e=>e.side))
  return sides.size>1?'conflict':([...sides][0]||0)
 }

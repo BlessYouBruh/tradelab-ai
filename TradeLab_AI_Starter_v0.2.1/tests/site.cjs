@@ -27,9 +27,10 @@ const pem=execFileSync(process.env.OPENSSL||'openssl',['req','-x509','-newkey','
         async function page(width){
           const p=await browser.newPage({viewport:{width,height:850}})
           p.setDefaultTimeout(10000)
-          p.on('pageerror',e=>errors.push(e.message))
+          p.on('pageerror',e=>errors.push(e.stack))
           p.on('request',req=>{if(/^https?:/.test(req.url())&&req.url()!==canada&&!req.url().startsWith(url))errors.push(req.url())})
           p.on('dialog',d=>p.cancelReset?d.dismiss():d.accept())
+          await p.addInitScript(()=>{try{localStorage.setItem('tradelab.orbit',JSON.stringify({welcome:false}))}catch{}})
           await p.goto(url)
           await p.waitForSelector('#displayZone')
           assert(await p.evaluate(async()=>{try{await (await import('./assets/market.mjs')).history('BTC/USD',1)}catch(e){return /Hosted demo/.test(e.message)}}))
@@ -149,6 +150,7 @@ const pem=execFileSync(process.env.OPENSSL||'openssl',['req','-x509','-newkey','
             await q.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()})
             await q.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting)
             await q.goto('about:blank')
+            await q.addInitScript(()=>{try{localStorage.setItem('tradelab.orbit',JSON.stringify({welcome:false}))}catch{}})
             await q.goto(url)
             await q.waitForFunction(async next=>(await caches.keys()).some(k=>k.startsWith('tradelab-shell-')&&k.includes('shell-next-')===next)&&!(await navigator.serviceWorker.ready).waiting,!!update)
             await q.click('#paperOpen')
@@ -166,6 +168,7 @@ const pem=execFileSync(process.env.OPENSSL||'openssl',['req','-x509','-newkey','
         q.cancelReset=false
         await q.click('#erase')
         await q.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('Local records erased'))
+        await q.addInitScript(()=>{try{localStorage.setItem('tradelab.orbit',JSON.stringify({welcome:false}))}catch{}})
         await q.goto(url)
         assert.equal(await q.inputValue('#displayZone'),'America/Toronto')
         assert.equal(await q.evaluate(async()=>(await (await import('./assets/backup.mjs')).snapshot()).records.paper.accounts.length),0)

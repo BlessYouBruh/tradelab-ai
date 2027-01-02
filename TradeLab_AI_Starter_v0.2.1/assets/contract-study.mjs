@@ -1,3 +1,4 @@
+import {version as geometry} from './patterns.mjs'
 import {gate,studyPatterns} from './fusion.mjs'
 import {decisions,runDay,diagnostic,policy} from './session16.mjs'
 import {compile,series,session,groups} from './rules.mjs'
@@ -156,7 +157,8 @@ export function summary(trades,a,family){
   adverseBound=Math.max(adverseBound,highWater-equity-x.mae)
   floating=Math.max(floating,peak-equity-x.mae)
   if(f?.loss){
-   const floor=f.model==='End of day'||f.product==='LucidFlex'?Math.min(dayPeak-f.loss,f.lock??(f.product==='LucidFlex'?100:Infinity)):-f.loss
+   // High and low order within a trade is unknown. Screen the adverse ordering.
+   const floor=f.model==='Intraday'&&f.product!=='LucidFlex'?Math.min(highWater-f.loss,f.lock??Infinity):f.model==='End of day'||f.product==='LucidFlex'?Math.min(dayPeak-f.loss,f.lock??(f.product==='LucidFlex'?100:Infinity)):-f.loss
    if(money(equity+x.mae)<=money(floor)||f.daily&&money(dayStart-equity-x.mae)>=f.daily)breach=true
   }
   if(f?.product==='Trading Combine'&&exceptions[x.date]&&exceptions[x.date]<'11:00')calendar=true
@@ -175,12 +177,32 @@ export function summary(trades,a,family){
 }
 import {benchmark,freezeModel} from './benchmark18.mjs'
 import {sample} from './risk17.mjs'
+export function revisionReasons(report){
+ const a=report.settings,reasons=[]
+ if(report.version!=='1.0.1'){
+  if(a.sequence)reasons.push('time held on opening exits')
+  if(a.sequence?.partial)reasons.push('break-even rate after partial exits')
+  if(a.profile?.model==='Intraday')reasons.push('intraday trailing drawdown')
+ }
+ if(a.pattern?.startsWith('geometry-1/'))reasons.push('Geometry-1 pattern filter')
+ return reasons
+}
+export function singleRevision(report,index,prior){
+ const row=report?.rows?.[index]
+ check(row&&report.meta?.digest&&revisionReasons(report).length,'Select an affected setting with its original archive available.')
+ check(report.when&&Number.isSafeInteger(prior)&&prior>=0,'Select a valid saved report and prior trial count.')
+ check(report.meta.root===report.settings.root&&report.meta.key?.slice(0,-3)===report.settings.root,'Contract mismatch. Original report unchanged.')
+ const settings={...report.settings,frames:[row.minutes],targets:[row.target],stops:[row.stop],prior}
+ if(settings.pattern)settings.pattern=settings.pattern.replace(/^geometry-1\//,geometry+'/')
+ return {settings,plan:structuredClone(report.plan),original:{when:report.when,digest:report.meta.digest,index}}
+}
 export function research({meta,days,plan,settings:a},progress=()=>{}){
  cleanDays(days,meta)
  check(meta.root===a.root,'Archive changed')
  cash(1,0,a.root,a.size,a.fee,a.ticks)
  check(plan.positions===1&&!plan.trail&&!plan.even&&!plan.carry&&plan.targetMode==='Reward / risk','Use one position, fixed R, no trailing, break-even or carry')
  check(Object.keys(plan.rules).every(k=>groups.includes(k)),'Unsupported rule group')
+ check([a.frames,a.targets,a.stops].every(values=>Array.isArray(values)&&new Set(values).size===values.length),'Remove duplicate trial values')
  check(a.frames.length&&a.targets.length&&a.stops.length&&a.targets.every(x=>Number.isFinite(x)&&x>0&&x<=20),'Select valid frames and targets')
  if(a.sequence)policy(a)
  const split=Math.floor(days.length*.7),rows=[],skips=[]

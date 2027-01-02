@@ -4,7 +4,7 @@ const cash=x=>Math.round(x*100)/100
 function check(ok,message){if(!ok)throw Error(message)}
 const amount=x=>Number.isFinite(x)&&Math.abs(x)<=1e8&&cash(x)===x
 export function risk({profile:p,prior,peak,high,today,fee,payout,positions,mode,daily,lock}){
- check(p?.loss&&[prior,peak,high,today,fee,payout,daily].every(amount)&&Math.min(fee,payout,daily)>=0&&peak>=Math.max(0,prior),'Check the account, amounts and prior closing high.')
+ check(amount(p?.size)&&p.size>0&&amount(p.loss)&&p.loss>0&&[prior,peak,high,today,fee,payout,daily].every(amount)&&Math.min(fee,payout,daily)>=0&&peak>=Math.max(0,prior),'Check the account, amounts and prior closing high.')
  const funded=p.product==='LucidFlex'&&p.stage==='Funded'
  const method=funded?'End of day':p.model||mode
  check(['End of day','Static','Intraday'].includes(method),'Confirm the trailing method.')
@@ -14,7 +14,7 @@ export function risk({profile:p,prior,peak,high,today,fee,payout,positions,mode,
  const marks={}
  let floating=0,loss=0,atStop=0,units=0,nas=0,sp=0
  for(const [root,q,entry,mark,stop,target] of positions){
-  check(Object.hasOwn(products,root)&&Number.isInteger(q)&&q&&Math.abs(q)<=1000&&[entry,mark,stop,target].every(v=>v>0&&v<1e7&&Number.isInteger(v*4)),'Use NQ, MNQ, ES or MES, signed whole quantities and positive quarter ticks.')
+  check(Object.hasOwn(products,root)&&Number.isInteger(q)&&q&&Math.abs(q)<=1000&&[entry,mark,stop,target].every(v=>Number.isFinite(v)&&v>0&&v<1e7&&Number.isInteger(v*4)),'Use NQ, MNQ, ES or MES, signed whole quantities and positive quarter ticks.')
   check((mark-stop)*q>0&&(target-mark)*q>0&&(target-entry)*q>0,'Stop or target already crossed. Check the position direction.')
   check(!marks[root]||marks[root]===mark,'Use one synchronized mark per instrument.')
   marks[root]=mark

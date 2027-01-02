@@ -16,11 +16,11 @@ export function intelligence(root){
  root.innerHTML=`<div class="flow"><strong>Pattern intelligence</strong><label>Interval<select id="unit20"></select></label><label>Overlay<select id="focus20"><option value="">All patterns</option></select></label>
  <label><input id="marks20" type="checkbox" checked> Markers</label>
  <label><input id="enable20" type="checkbox"> Practice alerts</label></div>
- <small id="shape21"></small><p id="fact20" aria-live="polite"></p>
+ <small id="shape21"></small><p id="fact20"></p>
  <details><summary id="notice20">Alert controls</summary>
  <small>Replay or generated demo only. No native futures stream. Enable each session. Filter also applies to routine pattern alerts. Risk and failure events bypass cooldown. Pause by unchecking alerts.</small>
  <div class="flow"><label>Cooldown minutes<input id="cool20" type="number" min="0" max="150"></label><label><input type="checkbox" id="forming20"> Forming</label><label><input type="checkbox" id="sound20"> Chime</label><label>Volume<input type="range" min="0" max="100" id="volume20"></label>
- <button id="os20">Enable device notices</button><button id="read20">Mark read</button><button id="clear20">Clear</button><button id="export20">Export metadata</button></div><small id="permission20"></small><p style="white-space:pre-line" id="history20"></p></details>
+ <button id="os20">Enable device notices</button><button id="read20">Mark read</button><button id="clear20">Clear</button><button id="export20">Export metadata</button></div><small id="permission20" role="status"></small><p style="white-space:pre-line" id="history20"></p></details>
  <details><summary>Recent detections · closed bars</summary><p id="recent20" style="white-space:pre-line"></p></details>`
  const el=id=>root.querySelector('#'+id+'20')
  const enable=el('enable')
@@ -96,7 +96,8 @@ export function intelligence(root){
  }
  for(const [k,id,prop] of [['minutes','unit','value'],['filter','focus','value'],['cool','cool','value'],['volume','volume','value'],['sound','sound','checked'],['forming','forming','checked']]){
   const input=el(id);input[prop]=p[k]
-  input.onchange=()=>{if(id==='unit')observed='';p[k]=typeof p[k]==='number'?+input[prop]:input[prop];j.save();arm();draw()}
+  if(id==='focus'&&input.selectedIndex<0){input.selectedIndex=0;p.filter=''}
+  input.onchange=()=>{if(!input.validity.valid){input[prop]=p[k];return}if(id==='unit')observed='';p[k]=typeof p[k]==='number'?+input[prop]:input[prop];j.save();arm();draw()}
  }
  el('marks').onchange=draw
  function reset(chart,m,name,minutes){
@@ -113,7 +114,7 @@ export function intelligence(root){
   if(book.trades.length>closed){
    closed=book.trades.length
    const t=rows.at(-1).t+60000
-   sent=j.send({id:book.trades.at(-1).reason,state:'closed',contract:meta.key,source:meta.source||'FirstRate',minutes:1,available:t,detected:t,side:0,uid:JSON.stringify([meta.key,meta.digest,strategy,t,'closed'])},enable.checked)
+   sent=j.send({id:book.trades.at(-1).reason,state:'closed',contract:meta.key,source:meta.source||'FirstRate',minutes:unit,available:t,detected:t,side:0,uid:JSON.stringify([meta.key,meta.digest,strategy,t,'closed'])},enable.checked)
   }
   intervals.forEach((m,i)=>{
    if(rows.length%m)return
@@ -134,7 +135,7 @@ export function intelligence(root){
   if(previous!==book.status){
    previous=book.status
    const t=rows.at(-1).t+60000
-   if(j.send({id:'strategy',state:previous,contract:meta.key,source:meta.source||'FirstRate',minutes:unit,available:t,detected:t,side:0,uid:JSON.stringify([meta.key,meta.digest,strategy,t,previous])},enable.checked))sent=true
+   if(j.send({id:'strategy',state:previous,revision:strategy,contract:meta.key,source:meta.source||'FirstRate',minutes:unit,available:t,detected:t,side:0,uid:JSON.stringify([meta.key,meta.digest,strategy,t,previous])},enable.checked))sent=true
   }
   draw();if(sent)ping()
  }
@@ -148,5 +149,5 @@ export function intelligence(root){
   note.textContent=stamp(t)+' · '+source+' · '+contract+' · '+state
   if(j.send({uid:[contract,t,state].join('|'),id:state,state:'review',contract,minutes:0,available:t,source},true))ping()
  })
- return {reset,advance,close(){enable.checked=false;events=[];guides.forEach(s=>s.setData([]));markers?.setMarkers([]);os=false}}
+ return {reset,advance,close(){enable.checked=false;events=[];pivots=[];audio?.close().catch(()=>{});audio=null;el('permission').textContent='';guides.forEach(s=>s.setData([]));markers?.setMarkers([]);os=false}}
 }

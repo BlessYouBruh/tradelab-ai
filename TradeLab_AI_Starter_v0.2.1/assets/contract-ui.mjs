@@ -5,7 +5,7 @@ import {config} from './guide.mjs'
 import {guidedApi} from './studio.mjs'
 import {strategy,templates} from './guided.mjs'
 import {saved} from './firms.mjs'
-import {periods} from './contract-study.mjs'
+import {periods,revisionReasons,singleRevision} from './contract-study.mjs'
 import {leaf} from './rules.mjs'
 
 const id=k=>document.getElementById(k),v=k=>id(k).value,show=(k,t)=>id(k).textContent=t
@@ -65,8 +65,9 @@ export function contractDesk(){
  <div class="actions"><button id="go15">Analyze my strategy</button><button id="cancel15" class="secondary" disabled>Cancel</button></div>
  <p role="status" id="status15"></p></div>
  <label>Saved on this device<select id="history15"></select></label>
- <div id="findings15" hidden><h3 id="title15"></h3><p id="coverage15"></p><p id="answer15"></p>
+ <div id="findings15" hidden><h3 id="title15"></h3><p role="status" id="legacy101"></p><p id="coverage15"></p><p id="answer15"></p>
  <label>Inspect training setting<select id="variant15"></select></label>
+ <button id="redo101" hidden>Recalculate selected setting as a new report</button>
  <p id="stats15"></p><p id="firmResult15"></p><p id="warning15"></p>
  <div class="actions"><button id="replay16">Practice historical replay</button><button id="pine15" class="secondary">Open in TradingView Companion</button></div>
  <details id="pair20" hidden><summary>Test two futures together · historical simulation</summary>
@@ -82,15 +83,19 @@ export function contractDesk(){
  const replay=installReplay(bridge)
  id('demo21').hidden=!bridge
  id('demo21').onclick=()=>replay('DEMO')
- if(!bridge)show('scan20','Explore patterns · synthetic practice')
+ if(!bridge){
+  show('scan20','Explore patterns · synthetic practice')
+  section.querySelector('summary').textContent='Pattern practice · generated example'
+ }
  id('scan20').onclick=()=>bridge&&!v('expiry15')?show('access15','Select an available encrypted contract first.'):replay(v('expiry15'))
  id('replay16').onclick=()=>replay(current,current.rows[+v('variant15')])
  id('model16').onchange=()=>id('sequence16').hidden=v('model16')!=='sequence'
  id('guideAnalyze').insertAdjacentHTML('beforebegin','<button id="direct15">Analyze my strategy on real futures</button> ')
+ if(!bridge)show('direct15','Explore synthetic patterns · private futures require Windows')
  id('direct15').onclick=()=>{showView('research');section.open=true;section.scrollIntoView()}
  show('access15',bridge?'Private historical samples · USD per contract · no live prices. Existing archives only. Downloads paused pending permission.':'Use the Windows application for private FirstRate archives. The website cannot open these files. The demo below is separate.')
  id('form15').hidden=!bridge
- let keys=[],job,worker,current,records=[]
+ let keys=[],job,worker,current,records=[],snapshot=null,unreadable=false
  const state=t=>show('status15',t)
  const update=()=>{
   const f=saved().current
@@ -135,6 +140,7 @@ export function contractDesk(){
   load(pinned.key)
  }
  function finish(message){
+  const restore=!!job?.original&&!!current
   if(job?.pair){
    for(const k of ['run20','pin20','history15','variant15','replay16','budget20','max20'])id(k).disabled=false
    show('result20',message)
@@ -142,12 +148,27 @@ export function contractDesk(){
   worker?.terminate();worker=null;job=null
   id('go15').disabled=false;id('cancel15').disabled=true
   for(const el of id('form15').querySelectorAll('input,select'))el.disabled=false
+  if(restore)id('findings15').hidden=false
   state(message)
  }
  id('cancel15').onclick=()=>{if(job)bridge.postMessage('study:cancel:'+job.id);finish('Analysis cancelled. No result saved.') }
  function load(key){
   job.key=key;job.waiting=false;state('Checking '+key+' and separating reserved mornings…')
   bridge.postMessage('study:'+key+':'+job.id)
+ }
+ id('redo101').onclick=()=>{
+  if(job||!bridge)return
+  try{
+   const idx=+v('variant15')
+   const existing=records.findIndex(x=>x.recalculatedFrom?.when===current?.when&&x.recalculatedFrom?.digest===current?.meta?.digest&&x.recalculatedFrom?.index===idx)
+   if(existing>=0){id('history15').selectedIndex=existing;render(records[existing]);return state('This setting was already recalculated. Showing saved result.')}
+   const spec=singleRevision(current,idx,Number(localStorage.getItem(storage+'.count')||0))
+   job={...spec,id:crypto.randomUUID(),days:[]}
+   id('findings15').hidden=true
+   for(const el of id('form15').querySelectorAll('input,select'))el.disabled=true
+   id('go15').disabled=true;id('cancel15').disabled=false
+   load(current.meta.key)
+  }catch(e){finish(e.message)}
  }
  id('go15').onclick=()=>{
   if(!bridge||job)return
@@ -191,7 +212,8 @@ export function contractDesk(){
   }
   if(!job||request!==job.id)return
   if(x.kind==='error')return finish('Archive unavailable or insufficient. Refresh the selected root in Online data. No fallback used.')
-  if(x.kind==='meta'){if(x.key!==job.key)return finish('Contract mismatch');job.meta=x}
+  if(x.kind==='meta'){if(x.key!==job.key)return finish('Contract mismatch');if(job.original&&x.digest!==job.original.digest)return finish('Original archive revision unavailable. Saved report unchanged.')
+   job.meta=x}
   if(x.kind==='page'){
    if(x.offset!==job.days.length)return finish('Incomplete page sequence')
    job.days.push(...x.rows);state('Loaded '+job.days.length+' of '+job.meta.used+' mornings · '+job.key)
@@ -214,12 +236,15 @@ export function contractDesk(){
       return finish(job.pair.map(caption).join(' + ')+' · '+q.days+' common mornings · '+q.overlap+' with overlapping exposure · net $'+fmt(q.net)+' · closed drawdown $'+fmt(q.closed)+' · adverse bound $'+fmt(q.bound)+' · peak micro equivalents '+q.units+' · skipped entries '+q.excluded+' · possible daily breaches '+q.breaches+' · historical training only.')
      }
      if(!d.result)return state(d.runs+' combinations tested · '+d.skips+' interval/stop exclusions')
-     const r={...d.result,when:new Date().toISOString(),version:'1.0.0'}
+     if(job.original&&!d.result.rows.length)return finish('Selected setting unavailable. Original unchanged. '+d.result.skips.join(' '))
+     const r={...d.result,recalculatedFrom:job.original,when:new Date().toISOString(),version:'1.0.1'}
      let message='Completed · historical replay only'
      try{
+      if(unreadable||localStorage.getItem(storage)!==snapshot||Number(localStorage.getItem(storage+'.count')||0)!==r.settings.prior)throw Error('conflict')
       localStorage.setItem(storage+'.count',String(r.family))
-      const next=[r,...records];localStorage.setItem(storage,JSON.stringify(next));records=next
-     }catch{message+=' · local storage full, report not saved'}
+      const next=[r,...records],encoded=JSON.stringify(next)
+      localStorage.setItem(storage,encoded);snapshot=encoded;records=next
+     }catch(e){message+=e.message==='conflict'?' · saved history unreadable or changed in another tab. Report not saved. Preserve a backup before reloading.':' · local storage full, report not saved'}
      finish(message);history();render(r)
     }
     worker.postMessage(job)
@@ -227,7 +252,7 @@ export function contractDesk(){
   }
  })
  function history(){
-  id('history15').replaceChildren(...records.map((r,i)=>new Option(r.meta.key+' · '+r.plan.name+' · '+r.when,i)))
+  id('history15').replaceChildren(...records.map((r,i)=>new Option((revisionReasons(r).length?'Recalculate · ':'')+r.meta.key+' · '+r.plan.name+' · '+r.when,i)))
   id('history15').parentElement.hidden=!records.length
  }
  id('history15').onchange=()=>render(records[+v('history15')])
@@ -236,7 +261,7 @@ export function contractDesk(){
   current=r
   const {meta:m,plan:p,settings:a,rows,best}=r
   id('findings15').hidden=false
-  show('title15',m.key+' · '+p.name+' · historical only')
+  show('title15',m.key+' · '+p.name+' · historical only'+(r.patternStudy?.version===version?'':' · earlier calculations, reanalyze before comparing risk'))
   show('coverage15',(m.previous?'Recovered previous revision · latest missing or damaged. ':'')+'FirstRate · '+m.total.toLocaleString()+' one-minute bars · '+m.gaps+' breaks. '+m.used+' of '+m.mornings+' complete mornings used, '+(m.mornings-m.used)+' reserved. Tested '+[...new Set(rows.map(x=>x.minutes+'m'))].join(', ')+'.')
   const b=rows[best]
   show('answer15',(b?'Exploratory training leader after stress costs and drawdown · '+b.minutes+'m / '+b.target+'R. ':'No eligible leader. ')+(r.qualified?'Further review only.':'No setting qualified for further evaluation.')+(b?' Later check · '+b.late.n+' trades, '+pct(b.late.net)+' net wins, USD '+fmt(b.late.ev)+' per trade.':'')+' Insufficient independent evidence. WAIT.')
@@ -244,7 +269,12 @@ export function contractDesk(){
   id('variant15').selectedIndex=Math.max(0,best)
   const table=document.createElement('table')
   for(const line of [['Min','R','Stop','Training trades','Net USD/trade','Closed DD','Floating DD'],...rows.map(x=>[x.minutes,x.target,x.stop,x.train.n,fmt(x.train.ev),fmt(x.train.dd),fmt(x.train.floating)])]){
-   const tr=table.insertRow();for(const val of line)tr.insertCell().textContent=val
+   const tr=table.insertRow()
+   for(const val of line){
+    const cell=document.createElement(tr.rowIndex===0?'th':'td')
+    if(!tr.rowIndex)cell.scope='col'
+    cell.textContent=val;tr.append(cell)
+   }
   }
   id('grid15').replaceChildren(table)
   inspect()
@@ -254,11 +284,15 @@ export function contractDesk(){
   const x=rows[+v('variant15')],m=x?.train,f=a.profile
   const sim=x?.simulation
   show('mc17',sim?'300 hypothetical paths · three-morning training blocks over '+sim.sessions+' sessions. Target screen '+sim.target+' · loss floor '+sim.fail+' · daily stop '+sim.daily+' · unresolved '+sim.open+'. Median sessions to target '+(sim.median??'—')+' · 95th percentile sampled drawdown $'+sim.dd+' · closed loss run '+sim.streak+'. Limited sample. Excludes unsupported rules and size checks. No pass probability.':'Block simulation needs a new EOD evaluation study with 30 training mornings and 20 trades.')
-  id('freeze17').hidden=!m?.n
+  const reasons=revisionReasons(current),old=reasons.length>0
+  show('legacy101',old?'Recalculation required for '+reasons.join(', ')+'. Original values shown. '+(bridge&&meta.digest&&x?'Choose one saved setting below. Recalculation uses the same private archive, saved rules and costs with corrected calculations. The original stays in history.':'Requires Windows and the matching authorized archive. No replacement data will be used.'):current.recalculatedFrom?'Recalculated from '+current.recalculatedFrom.when+' · fixed setting only. Original preserved.':'')
+  id('redo101').hidden=!old||!bridge||!meta.digest||!x
+  id('freeze17').hidden=old||!m?.n
   id('freeze17').onclick=()=>{showView('prop');window.dispatchEvent(new CustomEvent('prepare17',{detail:[current,+v('variant15')]}))}
-  id('pair20').hidden=!bridge||!x||!!a.sequence
+  const legacy=old||!!a.pattern&&!a.pattern.startsWith(version+'/')
+  id('pair20').hidden=legacy||!bridge||!x||!!a.sequence
   if(!job?.pair)show('result20','')
-  id('replay16').hidden=!x||!bridge
+  id('replay16').hidden=legacy||!x||!bridge
   id('pine15').hidden=!!a.pattern||!x||a.orb||a.sequence!=null||!periods.includes(x.minutes)
   const study=current.patternStudy
   show('ablation20',study?['Entry filter · '+(a.pattern||'none')+' · Independent evidence 0. WAIT.',
@@ -275,10 +309,10 @@ export function contractDesk(){
   show('model19',model?'Fixed training snapshot · '+model.version+' · '+model.source+' · '+model.training+' mornings. Independent collection suspended pending authorized live data. No live predictions.':'No frozen model for this report. Live predictions unavailable.')
   const d=current.diagnostic
   show('diagnostic16',d?'One observation per morning. Does the 10:14 close exceed 09:59 after a rising or non-rising five-minute move? Later mornings: '+d.n+'. Brier error (lower is better): '+d.model.toFixed(3)+' vs training base rate '+d.constant.toFixed(3)+' and neutral 0.250. Calibration gaps (model minus observed): '+d.bins.map(b=>pct(b.error)+' on '+b.n).join(' / ')+'. Exposed periods and overlapping markets. Too little independent evidence.':'Run a new analysis for the direction diagnostic.')
-  show('drift16',(a.sequence?'Sequential replay · Pine export unavailable for this execution model. ':'Original single-entry model. ')+(x?drift(x.train,x.late):'')+'. Separate from forward paper records.')
+  show('drift16',(legacy?'Saved pattern version. Reanalyze before replay or pairing. ':'')+(a.sequence?'Sequential replay · Pine export unavailable for this execution model. ':'Original single-entry model. ')+(x?drift(x.train,x.late):'')+'. Separate from forward paper records.')
   show('warning15','Small, correlated samples. Costs and minute paths are uncertain. Final reserve excluded. '+(a.orb?'Opening-range export unavailable. ':'')+skips.join(' · '))
   show('stats15',m?.n?'Training · '+m.n+' trades · gross wins '+pct(m.gross)+' vs '+pct(m.be)+' required from realized outcomes. Net wins '+pct(m.net)+'. Average USD '+fmt(m.grossEv)+' before costs, '+fmt(m.ev)+' after. Maximum drawdown USD '+fmt(m.dd)+' closed / '+fmt(m.floating)+' including adverse movement. '+(m.grossEv>0&&m.ev<=0?'Costs erased the gain. ':'')+(m.uncertainty?'Resampled average USD '+fmt(m.uncertainty.low)+' to '+fmt(m.uncertainty.high)+'.':'Too few trades for block analysis.'):'No training trades. Try a shorter lookback or different rules.')
-  show('firmResult15',f&&m?f.firm+' '+f.product+' '+f.stage+' · allowance USD '+(f.loss??'unknown')+' · size '+(m.over==null?'unknown':m.over?'exceeded':'within limit')+' · '+(m.screen?'limits exceeded or incomplete':'no modeled breach')+' · loss floor '+(m.breach?'hit':'not flagged')+' · consistency '+(m.consistency===null?'unverified':m.consistency?'flagged':'within screen')+'. Scaling, news, actual floor and holiday rules need confirmation. No compliance verdict.':'No firm assessment.')
+  show('firmResult15',f&&m?f.firm+' '+f.product+' '+f.stage+' · allowance USD '+(f.loss??'unknown')+' · size '+(m.over==null?'unknown':m.over?'exceeded':'within limit')+' · '+(m.screen?'limits exceeded or incomplete':'no modeled breach')+' · loss floor '+(m.breach?'possible breach (adverse ordering)':'not flagged')+' · consistency '+(m.consistency===null?'unverified':m.consistency?'flagged':'within screen')+'. Scaling, news, actual floor and holiday rules need confirmation. No compliance verdict.':'No firm assessment.')
   show('detail15',meta.first+' – '+meta.last+' · '+meta.digest+'\n'+split+' training mornings · '+family+' submitted settings including prior local attempts. '+(current.sensitive?'Stop / target sensitivity unresolved or weak.':'Other stop or reward settings also survived the training stress check.')+' Earlier looks and overlapping markets limit inference.'+(m?'\nPlanned fixed outcomes before costs '+pct(m.theory)+' / after costs '+pct(m.fixedCost)+' · realized gross average win/loss USD '+fmt(m.win)+' / '+fmt(m.loss)+' · flats '+pct(m.flat)+' · realized gross payoff '+fmt(m.realized)+' · profit factor '+fmt(m.factor)+' · cost USD '+fmt(m.cost)+' · double cost mean '+fmt(m.stress)+' · losing streak '+m.streak+' · mean minutes '+fmt(m.held)+' · ambiguous bars '+m.ambiguous+' (stop first). Possible high-to-low drawdown bound USD '+fmt(m.adverseBound)+'.\nLater exposed check · '+x.late.n+' trades · net mean USD '+fmt(x.late.ev)+' · adjusted block bound '+fmt(x.late.adjusted):''))
  }
  id('variant15').onchange=inspect
@@ -290,5 +324,5 @@ export function contractDesk(){
   id('make13').click()
   id('hint13').textContent+=' Use '+meta.key+'. Pine has different warmup, fills, session resets and noon exits. Compare rules, not identical performance.'
  }
- try{records=JSON.parse(localStorage.getItem(storage)||'[]');history();if(records.length)render(records[0])}catch{records=[];state('Saved report unavailable. Run again.')}
+ try{snapshot=localStorage.getItem(storage);records=JSON.parse(snapshot??'[]');history();if(records.length)render(records[0])}catch{unreadable=true;records=[];state('Saved report unreadable. Saving paused to prevent data loss. Preserve your backup.')}
 }

@@ -1,5 +1,5 @@
 // Closed-bar research only. Indices are local to one continuous session.
-export const version='geometry-1'
+export const version='geometry-2'
 const groups={
  candle:'engulfing hammer invertedHammer hangingMan shootingStar star dojiStar midpoint harami haramiCross march doji longLegged dragonfly gravestone spinningTop marubozu pin inside outside tweezer methods threeInside threeOutside',
  swing:'rounding cup spike diamond measured pullback double triple shoulders wedge ascendingTriangle descendingTriangle triangle flag pennant rectangle channel broadening',
@@ -11,7 +11,7 @@ const abs=Math.abs,avg=a=>a.reduce((n,x)=>n+x,0)/a.length
 const high=a=>Math.max(...a.map(b=>b.h)),low=a=>Math.min(...a.map(b=>b.l))
 function shape(b){
  const r=b.h-b.l,d=b.c-b.o,B=abs(d),top=Math.max(b.c,b.o),bottom=Math.min(b.o,b.c)
- return {...b,r,d,B,top,bottom,u:b.h-top,lw:bottom-b.l,small:B<=.3*r,large:B>=.6*r&&r>0,zero:B<=.1*r}
+ return {...b,r,d,B,top,bottom,u:b.h-top,lw:bottom-b.l,small:r>0&&B<=.3*r,large:B>=.6*r&&r>0,zero:r>0&&B<=.1*r}
 }
 export function candles(rows,tol){
  const [a,b,c,d,e]=rows.slice(-5).map(shape),events=[]
@@ -196,14 +196,15 @@ export function scanner({contract,source,minutes=1,tick=.25,right=2,life=12,rete
     }
    }
   }
-  const prev=r.slice(0,-1),hi=high(prev),lo=low(prev)
+  const prev=r.slice(0,-1),hi=high(prev),lo=low(prev),rejections=[]
   for(const s of [1,-1]){
    const level=s>0?hi:lo,tip=s>0?b.h:b.l
    if(s*(b.c-level)>=buffer&&!Array.from(active.values()).some(q=>q.id==='range'&&q.side===s)){
     arm({id:'range',anchors:[{t:prev[0].t,i:i-13,price:level}],upper:flat(hi),lower:flat(lo)},false)
    }
-   if(s*(b.c-level)<-buffer&&s*(tip-level)>=-tol)emit(s*(tip-level)>=tick?'sweep':'rejection',-s,'confirmed',{},level)
+   if(s*(b.c-level)<-buffer&&s*(tip-level)>=-tol)rejections.push([s*(tip-level)>=tick?'sweep':'rejection',-s,level])
   }
+  for(const [id,side,level] of rejections)emit(id,rejections.length>1?0:side,rejections.length>1?'ambiguous':'confirmed',{},level)
   if(30%minutes===0&&i===Math.max(13,30/minutes)){
    const opening=rows.slice(0,30/minutes)
    arm({id:'opening',anchors:[{i:0,t:opening[0].t,price:opening[0].c}],upper:flat(high(opening)),lower:flat(low(opening))},false)

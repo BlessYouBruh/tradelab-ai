@@ -8,7 +8,7 @@ export function orbit(){
     <div class="cover"><h1><em>Trade</em>Lab <i>AI</i></h1>
     <p>Explore patterns. Test your strategy. Understand risk.</p>
     <button id="enterDesk">Start exploring &nbsp; ↗</button></div>
-    <footer><span>Research only · No live orders</span><span>v1.0.0 · Research Edition</span></footer></section>`)
+    <footer><span>Research only · No live orders</span><span>v1.0.1 · Research Edition</span></footer></section>`)
   document.querySelector('[data-page=settings] h2').insertAdjacentHTML('afterend',`<section id="soundSettings"><h3>Sound &amp; startup</h3><div class="fields">
     <label><input type="checkbox" id="sound"> Interface sounds</label><label>Interface volume<input type="range" id="volume"></label>
     <label><input type="checkbox" id="alerts"> Paper alerts</label><label>Alert volume<input type="range" id="level"></label>
